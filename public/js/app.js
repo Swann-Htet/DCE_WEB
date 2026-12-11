@@ -373,7 +373,7 @@ function aboutMedia(o) {
   const vm = v.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (vm) return `<iframe src="https://player.vimeo.com/video/${vm[1]}" title="${esc(o.title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
   const auto = o.videoAutoplay !== false;
-  return `<video src="${url(v)}"${o.image ? ` poster="${url(o.image)}"` : ''} playsinline ${auto ? 'autoplay muted loop' : 'controls'} preload="metadata"></video>`;
+  return `<video src="${url(v)}"${o.image ? ` poster="${url(o.image)}"` : ''} playsinline ${auto ? 'autoplay muted loop controls' : 'controls'} preload="metadata"></video>`;
 }
 
 // ---------- outstanding students ----------
