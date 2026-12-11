@@ -68,11 +68,16 @@
         "href": "/news"
       },
       {
+        "label": "Videos",
+        "href": "/videos"
+      },
+      {
         "label": "Contact",
         "href": "/contact"
       }
     ],
-    "navVersion": 3
+    "navVersion": 4,
+    "tiktok": ""
   },
   "hero": {
     "autoplaySeconds": 6,
@@ -151,6 +156,12 @@
       "eyebrow": "Hall of fame",
       "title": "Outstanding Students",
       "subtitle": "DCE students recognised for excellence in competitions, research and leadership."
+    },
+    "videos": {
+      "image": "/assets/banner-page.svg",
+      "eyebrow": "On TikTok",
+      "title": "Videos",
+      "subtitle": "Short videos from DCE: competition wins, certifications, campus life and admissions news."
     }
   },
   "overview": {
@@ -838,5 +849,13 @@
         "link": ""
       }
     ]
+  },
+  "videos": {
+    "eyebrow": "On TikTok",
+    "title": "DCE on TikTok",
+    "subtitle": "Short videos from our students and lecturers.",
+    "profile": "https://www.tiktok.com/@dce.adt.mfu",
+    "homeCount": 4,
+    "items": []
   }
 }

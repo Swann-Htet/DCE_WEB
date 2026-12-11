@@ -55,7 +55,7 @@ function renderShell() {
   const ab = $('#applyBtn');
   ab.href = s.applyUrl || '#'; ab.textContent = s.applyLabel || 'Apply Now';
   $('#burger').innerHTML = icon('menu', 22);
-  const soc = [['facebook', s.facebook], ['youtube', s.youtube], ['instagram', s.instagram]].filter(x => x[1]);
+  const soc = [['facebook', s.facebook], ['instagram', s.instagram], ['tiktok', s.tiktok], ['youtube', s.youtube]].filter(x => x[1]);
   $('#footer').innerHTML = `<div class="wrap"><div class="ftr-grid">
     <div><a href="/" class="brand">${brandMark(s)}<span class="brand-txt"><b>${esc(s.name)}</b><span>${esc(s.school)}</span></span></a>
       <p>${esc(s.footerAbout)}</p>
@@ -136,6 +136,9 @@ function pageHome() {
 
   ${items('news').length ? `<section class="sec alt"><div class="wrap">${head('News', 'Latest news', '', '/news', 'All news')}
     <div class="grid g3">${sortByDate(items('news')).slice(0, 3).map(newsCard).join('')}</div></div></section>` : ''}
+
+  ${ttItems().length && +(C.videos.homeCount ?? 4) > 0 ? `<section class="sec"><div class="wrap">${head(C.videos.eyebrow, C.videos.title, C.videos.subtitle, '/videos', 'All videos')}
+    <div class="tt-grid">${ttItems().slice(0, +(C.videos.homeCount ?? 4)).map(videoCard).join('')}</div>${ttFollow()}</div></section>` : ''}
 
   <section class="sec"><div class="wrap">${head(C.admission.eyebrow, C.admission.title, C.admission.body)}
     <div class="grid g3 steps">${(C.admission.steps || []).map((s, i) => `<div class="card step reveal"><div class="num">${String(i + 1).padStart(2, '0')}</div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join('')}</div></div></section>
@@ -514,6 +517,30 @@ document.addEventListener('click', e => {
   addEventListener('keydown', key); document.body.append(lb); window.lenis && lenis.stop(); show();
 });
 
+// ---------- TikTok videos ----------
+const ttId = u => (String(u || '').match(/video\/(\d{8,25})/) || [])[1];
+const ttItems = () => items('videos').filter(v => v && ttId(v.url));
+const ttCap = v => String(v.caption || '').replace(/#\S+/g, '').replace(/\s+/g, ' ').trim();
+const ttFollow = () => C.videos.profile ? `<div class="tt-follow"><a class="btn btn-ghost" href="${url(C.videos.profile)}" target="_blank" rel="noopener">${icon('tiktok', 18)} Follow ${esc((C.videos.profile.match(/@[\w.]+/) || ['us'])[0])} on TikTok</a></div>` : '';
+function videoCard(v, i) {
+  const id = ttId(v.url), cap = ttCap(v);
+  return `<div class="tt reveal" style="--d:${(i % 4) * 70}ms"><button type="button" class="tt-play" data-tt="${id}" data-url="${url(v.url)}" aria-label="Play video${cap ? ': ' + esc(cap.slice(0, 80)) : ''}">
+    ${v.cover ? img(v.cover, '') : ''}<span class="tt-shade"></span><span class="tt-btn">${icon('play', 24)}</span>
+    <span class="tt-info">${v.date ? `<small>${fmtDate(v.date)}</small>` : ''}${cap ? `<span>${esc(cap)}</span>` : ''}</span></button></div>`;
+}
+function pageVideos() {
+  const vs = ttItems();
+  return pageBanner('videos') + `<section class="sec" style="padding-top:48px"><div class="wrap">
+    ${vs.length ? `<div class="tt-grid">${vs.map(videoCard).join('')}</div>${ttFollow()}` : empty('tiktok', 'No videos posted yet.')}</div></section>`;
+}
+// play in place: the cover turns into TikTok's own player; only one plays at a time
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tt]'); if (!b) return;
+  document.querySelectorAll('.tt.playing').forEach(t => { t.classList.remove('playing'); t.innerHTML = t._cover; });
+  const t = b.parentElement; t._cover = t.innerHTML; t.classList.add('playing');
+  t.innerHTML = `<iframe src="https://www.tiktok.com/player/v1/${b.dataset.tt}?autoplay=1&rel=0&description=1" title="TikTok video" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><a class="tt-open" href="${b.dataset.url}" target="_blank" rel="noopener">${icon('tiktok', 14)} Open on TikTok ${icon('external', 13)}</a>`;
+});
+
 // ---------- contact ----------
 function pageContact() {
   const s = C.site;
@@ -524,6 +551,8 @@ function pageContact() {
       ${row('mail', 'Email', s.email, s.email ? 'mailto:' + esc(s.email) : '')}${row('clock', 'Office hours', s.officeHours)}
       <div class="actions" style="margin-top:8px">${s.applyUrl ? `<a class="btn btn-acc" href="${url(s.applyUrl)}" target="_blank" rel="noopener">${esc(s.applyLabel || 'Apply')} ${icon('arrow-right', 18)}</a>` : ''}
       ${s.facebook ? `<a class="btn btn-ghost" href="${url(s.facebook)}" target="_blank" rel="noopener">${icon('facebook', 18)} Facebook</a>` : ''}
+      ${s.instagram ? `<a class="btn btn-ghost" href="${url(s.instagram)}" target="_blank" rel="noopener">${icon('instagram', 18)} Instagram</a>` : ''}
+      ${s.tiktok ? `<a class="btn btn-ghost" href="${url(s.tiktok)}" target="_blank" rel="noopener">${icon('tiktok', 18)} TikTok</a>` : ''}
       ${s.youtube ? `<a class="btn btn-ghost" href="${url(s.youtube)}" target="_blank" rel="noopener">${icon('youtube', 18)} YouTube</a>` : ''}</div>
     </div>
     <div class="map">${/^https:\/\/(www\.)?google\.[a-z.]+\/maps/.test(s.mapEmbedUrl || '') ? `<iframe src="${esc(s.mapEmbedUrl)}" loading="lazy" title="Map" referrerpolicy="no-referrer-when-downgrade"></iframe>` : ''}</div>
@@ -542,6 +571,7 @@ const routes = [
   [/^\/projects\/?$/, () => [pageProjects(), initProjects]],
   [/^\/projects\/([^/]+)$/, m => [pageProject(decodeURIComponent(m[1]))]],
   [/^\/news\/?$/, () => [pageNews()]],
+  [/^\/videos\/?$/, () => [pageVideos()]],
   [/^\/news\/([^/]+)$/, m => [pageNewsItem(decodeURIComponent(m[1]))]],
   [/^\/students\/?$/, () => [pageStudents(), initStudents]],
   [/^\/students\/([^/]+)$/, m => [pageStudent(decodeURIComponent(m[1]))]],

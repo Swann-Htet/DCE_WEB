@@ -77,7 +77,7 @@ const SECTIONS = [
     { box: 'Links', fields: [
       { k: 'applyLabel', label: 'Apply button text' }, { k: 'applyUrl', t: 'url', label: 'Apply button link' },
       { k: 'officialUrl', t: 'url', label: 'Official program page' }, { k: 'schoolUrl', t: 'url', label: 'School website' },
-      { k: 'facebook', t: 'url', label: 'Facebook' }, { k: 'youtube', t: 'url', label: 'YouTube' }, { k: 'instagram', t: 'url', label: 'Instagram' },
+      { k: 'facebook', t: 'url', label: 'Facebook' }, { k: 'youtube', t: 'url', label: 'YouTube' }, { k: 'instagram', t: 'url', label: 'Instagram' }, { k: 'tiktok', t: 'url', label: 'TikTok' },
     ] },
     { box: 'Menu', fields: [
       { k: 'nav', t: 'list', label: 'Navigation links', full: true, itemLabel: x => x.label + ((x.children || []).length ? '  ▾  ' + x.children.map(c => c.label).join(', ') : ''), newItem: () => ({ label: 'New link', href: '/', children: [] }), fields: [
@@ -133,7 +133,7 @@ const SECTIONS = [
 
   { key: 'pageBanners', label: 'Page Banners', icon: 'image', group: 'Pages', fields: [
     ['studyPlan', 'Study Plan page', '/study-plan'], ['lecturers', 'Lecturers page', '/lecturers'], ['achievements', 'Achievements page', '/achievements'],
-    ['projects', 'Projects page', '/projects'], ['outstanding', 'Outstanding Students page', '/students'], ['news', 'News page', '/news'], ['contact', 'Contact page', '/contact'],
+    ['projects', 'Projects page', '/projects'], ['outstanding', 'Outstanding Students page', '/students'], ['news', 'News page', '/news'], ['videos', 'Videos page', '/videos'], ['contact', 'Contact page', '/contact'],
   ].map(([k, label]) => ({ k, t: 'group', box: label, fields: BANNER })) },
   { key: 'studyPlan', label: 'Study Plan', icon: 'calendar', group: 'Pages', view: '/study-plan', fields: [
     { k: 'intro', t: 'textarea', label: 'Intro text', full: true }, { k: 'note', t: 'textarea', label: 'Note box', full: true },
@@ -201,6 +201,13 @@ const SECTIONS = [
       { k: 'tags', t: 'tags', label: 'Tags', full: true },
       { k: 'links', t: 'list', label: 'Links', full: true, itemLabel: x => x.label || x.url, newItem: () => ({ label: 'Video', url: '' }), fields: [{ k: 'label', label: 'Label' }, { k: 'url', t: 'url', label: 'URL' }] },
       ID('title') ] },
+  ] },
+  { key: 'videos', label: 'TikTok Videos', icon: 'tiktok', group: 'Pages', view: '/videos', fields: [
+    { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'subtitle', t: 'textarea', label: 'Subtitle', full: true, rows: 2 },
+    { k: 'profile', t: 'url', label: 'TikTok profile link', hint: 'Used for the Follow on TikTok button.' }, { k: 'homeCount', t: 'number', label: 'Videos on the home page', hint: '0 hides the home page section.' },
+    { k: 'items', t: 'list', label: 'Videos', full: true, thumb: 'cover', hint: 'Newest first. Paste the TikTok video link and upload a cover image (a screenshot of the video works).', itemLabel: x => [x.date, String(x.caption || '').replace(/#\S+/g, '').trim().slice(0, 60) || x.url].filter(Boolean).join('  ·  '), newItem: () => ({ url: '', cover: '', caption: '', date: new Date().toISOString().slice(0, 10) }), fields: [
+      { k: 'url', t: 'url', label: 'TikTok video link', full: true, hint: 'For example https://www.tiktok.com/@dce.adt.mfu/video/7714704859588545800' },
+      { k: 'cover', t: 'image', label: 'Cover image', full: true, crop: 3 / 4 }, { k: 'date', t: 'date', label: 'Date' }, { k: 'caption', t: 'textarea', label: 'Caption', full: true, rows: 3 } ] },
   ] },
   { key: 'news', label: 'News', icon: 'newspaper', group: 'Pages', view: '/news', idFrom: 'title', fields: [
     { k: 'items', t: 'list', label: 'News posts', full: true, thumb: 'image', itemLabel: x => `${x.date || ''}  ${x.title}`, newItem: () => ({ id: '', date: new Date().toISOString().slice(0, 10), image: '', images: [], title: 'New post', summary: '', body: '', link: '' }), fields: [
