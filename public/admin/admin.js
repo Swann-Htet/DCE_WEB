@@ -466,11 +466,11 @@ function canvasField(slide, def) {
 // ---------- study plan: paste from the MFU registrar page ----------
 function parseRegistrar(text) {
   const out = []; let cur = null;
-  const credRe = /^\d+(\.\d+)?\s*\(\s*\d+\s*-\s*\d+\s*-\s*\d+\s*\)$/;
+  const credRe = /^\d+(\.\d+)?\s*\(\s*[\dxX]+\s*-\s*[\dxX]+\s*-\s*[\dxX]+\s*\)$/;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.replace(/\t/g, ' ').trim();
-    if (!line) continue;
-    const m = line.match(/^\[?(\d{6,8})\]?(?:\((https?:\/\/[^)\s]+)\))?$/);
+    if (!line || /^(Course Code|Course Name|Credit|Aggregate\b)/i.test(line)) continue;
+    const m = line.match(/^\[?([\dxX]{6,8})\]?(?:\((https?:\/\/[^)\s]+)\))?$/);
     if (m) { cur = { code: m[1], name: '', credit: '', link: m[2] || '', note: '' }; continue; }
     if (!cur) continue;
     if (!cur.name) { cur.name = line; continue; }
