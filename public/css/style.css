@@ -790,3 +790,7 @@ h1,h2,h3,.h2{overflow-wrap:break-word}
 .vmod-x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(3,11,26,.65);border:1px solid rgba(255,255,255,.2);cursor:pointer}
 .vmod-x:hover{background:var(--accent);color:#1a1000}
 @media (max-width:760px){.vbtn{width:40px;height:40px}.vctl{right:10px;bottom:10px}.vmod{padding:12px}}
+/* buttons hide while the video plays; they appear on hover, keyboard focus, or when paused */
+.vctl{opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
+.vbox:hover .vctl,.vbox:focus-within .vctl,.vbox.is-paused .vctl{opacity:1;transform:none}
+@media (hover:none){.vctl{opacity:1;transform:none}}

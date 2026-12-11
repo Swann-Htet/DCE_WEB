@@ -373,7 +373,7 @@ function aboutMedia(o) {
   const vm = v.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (vm) return `<iframe src="https://player.vimeo.com/video/${vm[1]}" title="${esc(o.title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
   const auto = o.videoAutoplay !== false;
-  return `<div class="vbox"><video src="${url(v)}"${o.image ? ` poster="${url(o.image)}"` : ''} playsinline muted loop${auto ? ' autoplay' : ''} preload="metadata"></video>`
+  return `<div class="vbox${auto ? '' : ' is-paused'}"><video src="${url(v)}"${o.image ? ` poster="${url(o.image)}"` : ''} playsinline muted loop${auto ? ' autoplay' : ''} preload="metadata"></video>`
     + `<div class="vctl"><button type="button" class="vbtn" data-vplay aria-label="${auto ? 'Pause' : 'Play'}">${icon(auto ? 'pause' : 'play', 20)}</button>`
     + `<button type="button" class="vbtn" data-vview aria-label="Watch with sound">${icon('maximize', 20)}</button></div></div>`;
 }
@@ -713,5 +713,5 @@ document.addEventListener('click', e => {
   requestAnimationFrame(() => m.classList.add('in'));
   m.querySelector('.vmod-x').focus({ preventScroll: true });
 });
-document.addEventListener('play', e => { const b = e.target.closest && e.target.closest('.vbox')?.querySelector('[data-vplay]'); if (b) { b.innerHTML = icon('pause', 20); b.setAttribute('aria-label', 'Pause'); } }, true);
-document.addEventListener('pause', e => { const b = e.target.closest && e.target.closest('.vbox')?.querySelector('[data-vplay]'); if (b) { b.innerHTML = icon('play', 20); b.setAttribute('aria-label', 'Play'); } }, true);
+document.addEventListener('play', e => { const b = e.target.closest && e.target.closest('.vbox')?.querySelector('[data-vplay]'); if (b) { b.innerHTML = icon('pause', 20); b.setAttribute('aria-label', 'Pause'); b.closest('.vbox').classList.remove('is-paused'); } }, true);
+document.addEventListener('pause', e => { const b = e.target.closest && e.target.closest('.vbox')?.querySelector('[data-vplay]'); if (b) { b.innerHTML = icon('play', 20); b.setAttribute('aria-label', 'Play'); b.closest('.vbox').classList.add('is-paused'); } }, true);
