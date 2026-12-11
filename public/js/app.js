@@ -193,7 +193,7 @@ function achCard(a) {
       <h3>${esc(a.title)}</h3>
       ${a.team ? `<span class="a4-team">${icon('users', 14)} Team <b>${esc(a.team)}</b></span>` : ''}
       ${d ? `<div class="ac-desc"><p>${esc(d)}</p>${d.length > 160 ? `<button type="button" class="ac-more">Show more ${icon('chevron-down', 14)}</button>` : ''}</div>` : ''}
-      ${ms.length ? `<div class="a4-members">${ms.map(m => `<div class="a4-m"><span class="a4-ph">${m.photo ? img(m.photo, m.name) : `<b>${esc(initials(m.name))}</b>`}</span><b>${esc(m.name)}</b>${m.studentId ? `<small>${esc(m.studentId)}</small>` : ''}</div>`).join('')}</div>` : ''}
+      ${ms.length ? `<div class="a4-members">${ms.map(m => `<div class="a4-m"><span class="a4-ph">${m.photo ? img(m.photo, m.name) : `<b>${esc(initials(m.name))}</b>`}</span><span class="a4-mt"><b title="${esc(m.name)}">${esc(m.name)}</b>${m.studentId ? `<small>ID ${esc(m.studentId)}</small>` : ''}</span></div>`).join('')}</div>` : ''}
     </div>
     ${adv || a.link ? `<div class="a4-foot">${adv || '<span></span>'}${a.link ? `<a class="a4-link" href="${url(a.link)}" target="_blank" rel="noopener">Details ${icon('external', 14)}</a>` : ''}</div>` : ''}
   </article>`;

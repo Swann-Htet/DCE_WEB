@@ -628,3 +628,12 @@ a.ach-adv:hover b{color:var(--accent)}
 .a4-adv b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 a.a4-adv:hover b{color:var(--accent)}
 .a4-link{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--accent)}
+/* achievement students: one per row */
+.a4-members{display:flex;flex-direction:column;gap:0;padding:6px 16px}
+.a4-m{flex-direction:row;align-items:center;text-align:left;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.a4-m:last-child{border-bottom:0}
+.a4-ph{width:46px;height:46px;flex:none;margin-bottom:0}
+.a4-ph b{font-size:14px}
+.a4-mt{display:flex;flex-direction:column;min-width:0;gap:2px}
+.a4-mt b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a4-mt small{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
