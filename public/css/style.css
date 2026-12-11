@@ -478,3 +478,42 @@ img.fade.ok{opacity:1}
 #lgrid{max-width:1120px;margin-inline:auto}
 #lgrid .lring{width:min(190px,60%)}
 #lgrid .lcard h3{font-size:21px}
+
+/* outstanding card v2 */
+.os2{gap:0;background:linear-gradient(180deg,var(--panel),#071328);border:1px solid var(--line);border-radius:24px;padding:10px;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s;position:relative;isolation:isolate}
+.os2::before{content:"";position:absolute;inset:-1px;border-radius:25px;padding:1px;background:linear-gradient(140deg,var(--accent),transparent 35%,transparent 65%,var(--accent-2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .35s;z-index:-1}
+.os2:hover{transform:translateY(-6px);box-shadow:0 30px 60px -30px rgba(0,0,0,.9),0 0 50px -20px rgba(245,166,35,.35)}
+.os2:hover::before{opacity:1}
+.os2 .os-photo{border-radius:16px;border:0;box-shadow:none}
+.os2:hover .os-photo{box-shadow:none}
+.os2 .os-photo::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(3,11,26,.92));z-index:2;pointer-events:none}
+.os-name{position:absolute;left:16px;right:16px;bottom:14px;z-index:3}
+.os-name h3{margin:0;font:700 20px/1.2 var(--f-head);color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.os-name .os-id{color:rgba(255,255,255,.72);font-size:12.5px;letter-spacing:.04em}
+.os2 .os-cohort{top:12px;right:12px;left:auto}
+.os2 .os-body{padding:16px 10px 8px;display:flex;flex-direction:column;gap:10px;flex:1}
+.os-award2{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:#1a1000;background:linear-gradient(135deg,#ffd27a,var(--accent));box-shadow:0 6px 18px -8px rgba(245,166,35,.8)}
+.os2 .os-body p{margin:0;font-size:14px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.os-go{margin-top:auto;padding-top:6px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--accent);transition:gap .25s}
+.os2:hover .os-go{gap:10px}
+/* news: 16:9 thumbs, photo count, gallery, lightbox */
+.mcard .thumb{aspect-ratio:16/9}
+.article .cover{aspect-ratio:16/9}
+.article .cover img{width:100%;height:100%;object-fit:cover}
+.ncount{position:absolute;right:12px;bottom:12px;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:rgba(3,11,26,.8);backdrop-filter:blur(8px);font-size:12px;font-weight:600}
+.ngal-h{display:flex;align-items:baseline;gap:12px;margin:48px 0 18px}
+.ngal-h h2{margin:0;font:700 26px var(--f-head)}
+.ngal-h span{color:var(--dim);font-size:14px}
+.ngal{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.ngal-it{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid var(--line);padding:0;background:var(--panel);cursor:zoom-in;transition-delay:var(--d)}
+.ngal-it img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.ngal-it > span{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,11,26,.45);color:#fff;opacity:0;transition:opacity .25s}
+.ngal-it:hover img{transform:scale(1.06)}
+.ngal-it:hover > span{opacity:1}
+.lbox{position:fixed;inset:0;z-index:200;background:rgba(2,6,16,.94);backdrop-filter:blur(6px);display:grid;place-items:center;animation:fadeIn .25s}
+.lbox img{max-width:min(92vw,1600px);max-height:84vh;border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.lbox button{position:absolute;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(10,26,54,.8);color:#fff;cursor:pointer;transition:.2s}
+.lbox button:hover{background:var(--accent);color:#1a1000}
+.lb-x{top:20px;right:20px}.lb-p{left:20px;top:50%;margin-top:-26px}.lb-n{right:20px;top:50%;margin-top:-26px}
+.lb-c{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:13px;color:rgba(255,255,255,.7);letter-spacing:.08em}
+@keyframes fadeIn{from{opacity:0}}

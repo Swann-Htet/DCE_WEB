@@ -185,7 +185,7 @@ function achCard(a) {
     ${a.link ? `<a class="more" href="${url(a.link)}" target="_blank" rel="noopener">Read more ${icon('external', 15)}</a>` : ''}</div></div>`;
 }
 function newsCard(n, i) {
-  return `<a class="mcard reveal" href="/news/${encodeURIComponent(idOf(n, i))}"><div class="thumb">${img(n.image, n.title)}</div><div class="body">
+  return `<a class="mcard reveal" href="/news/${encodeURIComponent(idOf(n, i))}"><div class="thumb">${img(n.image, n.title)}${(n.images || []).filter(Boolean).length > 1 ? `<span class="ncount">${icon('image', 13)} ${n.images.filter(Boolean).length}</span>` : ''}</div><div class="body">
     <div class="meta"><span>${icon('calendar', 14)}${fmtDate(n.date)}</span></div><h3>${esc(n.title)}</h3><p>${esc(n.summary)}</p></div></a>`;
 }
 const sortByDate = arr => [...arr].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
@@ -304,11 +304,13 @@ function aboutMedia(o) {
 // ---------- outstanding students ----------
 function osCard(s, i) {
   const frame = C.outstanding && C.outstanding.frame;
-  return `<a class="os-card reveal" href="/students/${encodeURIComponent(idOf(s, i))}" data-c="${esc(s.cohort || '')}">
+  return `<a class="os-card os2 reveal" href="/students/${encodeURIComponent(idOf(s, i))}" data-c="${esc(s.cohort || '')}">
     <div class="os-photo">${s.photo ? img(s.photo, s.name) : `<span class="initials">${esc(initials(s.name))}</span>`}${frame ? `<img class="os-frame" src="${url(frame)}" alt="" loading="lazy">` : ''}
-      ${s.award ? `<span class="os-chip os-award">${icon('trophy', 14)} ${esc(s.award)}</span>` : ''}
-      ${s.cohort ? `<span class="os-chip os-cohort">${icon('graduation', 14)} ${esc(s.cohort)}</span>` : ''}</div>
-    <div class="os-body"><h3>${esc(s.name)}</h3>${s.studentId ? `<span class="os-id">ID ${esc(s.studentId)}</span>` : ''}${s.achievement ? `<p>${esc(s.achievement)}</p>` : ''}</div></a>`;
+      ${s.cohort ? `<span class="os-chip os-cohort">${icon('graduation', 14)} ${esc(s.cohort)}</span>` : ''}
+      <div class="os-name"><h3>${esc(s.name)}</h3>${s.studentId ? `<span class="os-id">ID ${esc(s.studentId)}</span>` : ''}</div></div>
+    <div class="os-body">${s.award ? `<span class="os-award2">${icon('trophy', 15)} ${esc(s.award)}</span>` : ''}
+      ${s.achievement ? `<p>${esc(s.achievement)}</p>` : ''}
+      <span class="os-go">View profile ${icon('arrow-right', 15)}</span></div></a>`;
 }
 function pageStudents() {
   const ss = items('outstanding');
@@ -411,8 +413,27 @@ function pageNewsItem(id) {
   if (!n) return notFound();
   return detailPage('news', 'news', n, 'All news', `<div class="meta" style="margin-bottom:16px"><span>${icon('calendar', 14)}${fmtDate(n.date)}</span></div>
     ${n.summary ? `<p class="lead" style="font-size:20px">${esc(n.summary)}</p>` : ''}<div class="txt">${esc(n.body)}</div>
-    ${n.link ? `<a class="more" style="margin-top:20px" href="${url(n.link)}" target="_blank" rel="noopener">Read more ${icon('external', 15)}</a>` : ''}`);
+    ${n.link ? `<a class="more" style="margin-top:20px" href="${url(n.link)}" target="_blank" rel="noopener">Read more ${icon('external', 15)}</a>` : ''}
+    ${newsGallery(n)}`);
 }
+function newsGallery(n) {
+  const ps = (n.images || []).filter(Boolean);
+  if (ps.length < 2) return '';
+  return `<div class="ngal-h"><h2>Photos</h2><span>${ps.length} photos</span></div><div class="ngal" data-gal>${ps.map((u, i) => `<button type="button" class="ngal-it reveal" style="--d:${(i % 6) * 60}ms" data-i="${i}" data-src="${url(u)}" aria-label="Open photo ${i + 1}">${img(u, n.title + ' photo ' + (i + 1))}<span>${icon('search', 18)}</span></button>`).join('')}</div>`;
+}
+// Full-screen photo viewer for [data-gal] grids
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-gal] [data-src]'); if (!b) return;
+  const list = [...b.parentElement.querySelectorAll('[data-src]')].map(x => x.dataset.src); let i = +b.dataset.i;
+  const lb = document.createElement('div'); lb.className = 'lbox';
+  lb.innerHTML = `<img alt=""><button class="lb-x" aria-label="Close">${icon('x', 24)}</button>${list.length > 1 ? `<button class="lb-p" aria-label="Previous">${icon('chevron-left', 28)}</button><button class="lb-n" aria-label="Next">${icon('chevron-right', 28)}</button>` : ''}<div class="lb-c"></div>`;
+  const show = () => { lb.querySelector('img').src = list[i]; lb.querySelector('.lb-c').textContent = `${i + 1} / ${list.length}`; };
+  const go = d => { i = (i + d + list.length) % list.length; show(); };
+  const close = () => { lb.remove(); removeEventListener('keydown', key); window.lenis && lenis.start(); };
+  const key = ev => { if (ev.key === 'Escape') close(); if (ev.key === 'ArrowLeft') go(-1); if (ev.key === 'ArrowRight') go(1); };
+  lb.onclick = ev => { if (ev.target.closest('.lb-p')) go(-1); else if (ev.target.closest('.lb-n')) go(1); else if (!ev.target.closest('img')) close(); };
+  addEventListener('keydown', key); document.body.append(lb); window.lenis && lenis.stop(); show();
+});
 
 // ---------- contact ----------
 function pageContact() {

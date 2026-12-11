@@ -168,7 +168,7 @@ const SECTIONS = [
     { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'subtitle', t: 'textarea', label: 'Subtitle', full: true, rows: 2 },
     { k: 'frame', t: 'image', label: 'Photo frame overlay (optional)', full: true, hint: 'A transparent PNG frame laid over every student photo, for example a DCE frame from DCE Image Studio (dcestudio.vercel.app). Use a square (1:1) frame, for example 1080 x 1080.' },
     { k: 'items', t: 'list', label: 'Students', full: true, thumb: 'photo', itemLabel: x => [x.name, x.cohort].filter(Boolean).join('  ·  '), newItem: () => ({ id: '', photo: '', name: 'New student', studentId: '', cohort: '', award: '', achievement: '', description: '', link: '' }), fields: [
-      { k: 'photo', t: 'image', label: 'Photo (square 1:1)', full: true, square: true }, { k: 'name', label: 'Full name' }, { k: 'studentId', label: 'Student ID' },
+      { k: 'photo', t: 'image', label: 'Photo (square 1:1)', full: true, square: true, crop: 1, hint: 'After choosing a file, drag and zoom to crop it square. Use Crop to re-crop an existing photo.' }, { k: 'name', label: 'Full name' }, { k: 'studentId', label: 'Student ID' },
       { k: 'cohort', label: 'Cohort / year', hint: 'For example DCE 2022. Used as a filter.' }, { k: 'award', label: 'Award badge', hint: 'Short, for example Grand Prize' },
       { k: 'achievement', label: 'Achievement / honour', full: true }, { k: 'description', t: 'textarea', label: 'Description', full: true }, { k: 'link', t: 'url', label: 'Link (optional)', full: true }, ID('name') ] },
   ] },
@@ -186,8 +186,8 @@ const SECTIONS = [
       ID('title') ] },
   ] },
   { key: 'news', label: 'News', icon: 'newspaper', group: 'Pages', view: '/news', idFrom: 'title', fields: [
-    { k: 'items', t: 'list', label: 'News posts', full: true, thumb: 'image', itemLabel: x => `${x.date || ''}  ${x.title}`, newItem: () => ({ id: '', date: new Date().toISOString().slice(0, 10), image: '', title: 'New post', summary: '', body: '', link: '' }), fields: [
-      { k: 'image', t: 'image', label: 'Cover image', full: true }, { k: 'title', label: 'Title', full: true }, { k: 'date', t: 'date', label: 'Date' }, { k: 'link', t: 'url', label: 'External link (optional)' },
+    { k: 'items', t: 'list', label: 'News posts', full: true, thumb: 'image', itemLabel: x => `${x.date || ''}  ${x.title}`, newItem: () => ({ id: '', date: new Date().toISOString().slice(0, 10), image: '', images: [], title: 'New post', summary: '', body: '', link: '' }), fields: [
+      { k: 'images', t: 'gallery', cover: 'image', crop: 16 / 9, label: 'Photos', hint: 'Upload one or more photos; each is cropped to 16:9. Click Set banner on the photo to use as the cover and news card image.' }, { k: 'title', label: 'Title', full: true }, { k: 'date', t: 'date', label: 'Date' }, { k: 'link', t: 'url', label: 'External link (optional)' },
       { k: 'summary', t: 'textarea', label: 'Summary', full: true, rows: 2 }, { k: 'body', t: 'textarea', label: 'Full text', full: true, rows: 8 }, ID('title') ] },
   ] },
 
@@ -248,6 +248,93 @@ function videoField(val, set) {
     h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => choose('') }, I('x', 16), 'Remove'), file)));
 }
 
+// ---------- image crop tool ----------
+// Opens a crop window with a fixed aspect ratio (drag to move, slider or wheel to zoom).
+// Resolves with a WEBP blob, or null if cancelled.
+function cropImage(src, aspect, title = 'Crop image') {
+  return new Promise(async resolve => {
+    const im = new Image();
+    const isBlob = src instanceof Blob;
+    if (!isBlob && !src.startsWith('/') && !src.startsWith(location.origin)) im.crossOrigin = 'anonymous';
+    im.src = isBlob ? URL.createObjectURL(src) : src;
+    try { await im.decode(); } catch { toast('Could not load this image', false); return resolve(null); }
+    const iw = im.naturalWidth, ih = im.naturalHeight;
+    let done = false; const finish = v => { if (done) return; done = true; if (isBlob) URL.revokeObjectURL(im.src); resolve(v); };
+    const view = h('div', { class: 'crop-view', style: `aspect-ratio:${aspect};--ar:${aspect}` }, im, h('div', { class: 'crop-grid' }));
+    const zoom = h('input', { type: 'range', min: 1, max: 4, step: 0.01, value: 1 });
+    const label = aspect === 1 ? 'Square 1:1' : Math.abs(aspect - 16 / 9) < .01 ? 'Wide 16:9' : 'Fixed ratio';
+    const body = h('div', {}, view, h('div', { class: 'crop-ctl' }, I('search', 16), zoom,
+      h('span', { class: 'hint', style: 'margin:0;white-space:nowrap' }, `${label} · drag to move`)));
+    const apply = h('button', { type: 'button', class: 'btn btn-acc' }, I('check', 16), 'Crop & use');
+    const cancel = h('button', { type: 'button', class: 'btn btn-g' }, 'Cancel');
+    const close = modal(title, body, [cancel, apply]);
+    const obs = new MutationObserver(() => { if (!document.body.contains(view)) { obs.disconnect(); finish(null); } });
+    obs.observe(document.body, { childList: true });
+    let W, H, base, z = 1, x = 0, y = 0;
+    const s = () => base * z;
+    const clamp = () => { x = Math.min(0, Math.max(W - iw * s(), x)); y = Math.min(0, Math.max(H - ih * s(), y)); };
+    const draw = () => { clamp(); im.style.transform = `translate(${x}px,${y}px) scale(${s()})`; };
+    const setZoom = (nz, cx = W / 2, cy = H / 2) => { nz = Math.min(4, Math.max(1, nz)); const r = nz / z; x = cx - (cx - x) * r; y = cy - (cy - y) * r; z = nz; zoom.value = z; draw(); };
+    const layout = () => { const r = view.getBoundingClientRect(); const ox = W ? (x - W / 2) / s() : null, oy = H ? (y - H / 2) / s() : null; W = r.width; H = r.height; base = Math.max(W / iw, H / ih);
+      if (ox === null) { x = (W - iw * s()) / 2; y = (H - ih * s()) / 2; } else { x = W / 2 + ox * s(); y = H / 2 + oy * s(); } draw(); };
+    requestAnimationFrame(layout); addEventListener('resize', layout);
+    zoom.oninput = () => setZoom(+zoom.value);
+    view.addEventListener('wheel', e => { e.preventDefault(); const r = view.getBoundingClientRect(); setZoom(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    view.onpointerdown = e => { view.setPointerCapture(e.pointerId); const sx = e.clientX - x, sy = e.clientY - y; view.classList.add('drag');
+      view.onpointermove = ev => { x = ev.clientX - sx; y = ev.clientY - sy; draw(); };
+      view.onpointerup = () => { view.onpointermove = null; view.classList.remove('drag'); }; };
+    cancel.onclick = () => close();
+    apply.onclick = async () => {
+      const sw = W / s(), sh = H / s(), sx = -x / s(), sy = -y / s();
+      const maxW = aspect >= 1.5 ? 1920 : 1200, ow = Math.round(Math.min(maxW, sw)), oh = Math.round(ow / aspect);
+      const c = document.createElement('canvas'); c.width = ow; c.height = oh;
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, sx, sy, sw, sh, 0, 0, ow, oh);
+      try { const b = await new Promise((ok, no) => { try { c.toBlob(v => v ? ok(v) : no(new Error('empty')), 'image/webp', 0.88); } catch (err) { no(err); } }); removeEventListener('resize', layout); finish(b); close(); }
+      catch { toast('This image is hosted on another website, so it cannot be cropped here. Upload the file instead.', false); }
+    };
+  });
+}
+async function uploadBlob(blob, name) {
+  if (blob.size > 4 * 1024 * 1024) throw new Error('Image is larger than 4 MB');
+  return api('/api/media', { method: 'POST', body: blob, headers: { 'Content-Type': blob.type || 'image/webp', 'X-Filename': encodeURIComponent(name || 'cropped.webp').slice(0, 180) } });
+}
+// Upload a picked file, cropping it first when the field has a fixed ratio
+async function uploadMaybeCrop(file, aspect) {
+  if (!aspect || !/^image\/(jpeg|png|webp|avif|gif|bmp)$/.test(file.type)) return uploadImage(file);
+  const b = await cropImage(file, aspect);
+  if (!b) return null;
+  return uploadBlob(b, file.name.replace(/\.\w+$/, '') + '.webp');
+}
+// Several photos, one chosen as the banner (stored in obj[def.cover])
+function galleryField(obj, def) {
+  const ck = def.cover || 'image';
+  if (!Array.isArray(obj[def.k])) obj[def.k] = obj[ck] ? [obj[ck]] : [];
+  const arr = obj[def.k];
+  const box = h('div', { class: 'gal' });
+  const dirty = () => { if (obj[ck] && !arr.includes(obj[ck])) obj[ck] = arr[0] || ''; if (!obj[ck] && arr.length) obj[ck] = arr[0]; onDirty(); draw(); };
+  const file = h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: async e => {
+    const fs = [...e.target.files]; e.target.value = '';
+    for (const f of fs) { try { const r = await uploadMaybeCrop(f, def.crop); if (r) { arr.push(r.url); dirty(); toast('Photo added'); } } catch (err) { toast(f.name + ': ' + err.message, false); } }
+  } });
+  const draw = () => {
+    box.innerHTML = '';
+    arr.forEach((u, i) => {
+      const on = obj[ck] === u;
+      box.append(h('div', { class: 'gal-it' + (on ? ' on' : '') }, h('img', { src: u, alt: '' }),
+        on ? h('span', { class: 'gal-badge' }, I('check', 12), 'Banner') : null,
+        h('div', { class: 'gal-act' },
+          on ? null : h('button', { type: 'button', title: 'Use as banner', onclick: () => { obj[ck] = u; onDirty(); draw(); } }, I('image', 15), 'Set banner'),
+          def.crop ? h('button', { type: 'button', title: 'Crop', 'aria-label': 'Crop', onclick: async () => { const b = await cropImage(u, def.crop); if (!b) return; try { toast('Uploading...'); const r = await uploadBlob(b); if (obj[ck] === u) obj[ck] = r.url; arr[i] = r.url; dirty(); toast('Photo cropped'); } catch (err) { toast(err.message, false); } } }, I('layout', 15)) : null,
+          i > 0 ? h('button', { type: 'button', title: 'Move left', 'aria-label': 'Move left', onclick: () => { arr.splice(i - 1, 0, arr.splice(i, 1)[0]); dirty(); } }, I('arrow-left', 15)) : null,
+          h('button', { type: 'button', title: 'Remove', 'aria-label': 'Remove', onclick: () => { arr.splice(i, 1); dirty(); } }, I('trash', 15)))));
+    });
+    box.append(h('button', { type: 'button', class: 'gal-add', onclick: () => file.click() }, I('upload', 22), h('span', {}, 'Upload photos'), h('small', {}, 'Select one or more')),
+      h('button', { type: 'button', class: 'gal-add', onclick: () => pickMedia(u => { arr.push(u); dirty(); }) }, I('image', 22), h('span', {}, 'From library')), file);
+  };
+  draw();
+  return box;
+}
+
 // ---------- field renderers ----------
 let onDirty = () => {};
 function field(obj, def) {
@@ -261,6 +348,7 @@ function field(obj, def) {
     case 'ref': return wrap(label, refField(val, set), hint);
     case 'refs': return wrap(label, refsField(Array.isArray(val) ? val : (obj[def.k] = []), set), hint);
     case 'video': return wrap(label, videoField(val, set), hint);
+    case 'gallery': return h('div', { class: 'f full' }, label, galleryField(obj, def), hint);
     case 'textarea': return wrap(label, h('textarea', { rows: def.rows || 4, value: val ?? '', oninput: e => set(e.target.value) }), hint);
     case 'number': return wrap(label, h('input', { type: 'number', value: val ?? '', oninput: e => set(e.target.value === '' ? '' : +e.target.value) }), hint);
     case 'date': return wrap(label, h('input', { type: 'date', value: val ?? '', oninput: e => set(e.target.value) }), hint);
@@ -286,12 +374,13 @@ function imageField(val, set, def) {
   const choose = v => { inp.value = v; set(v); paint(v); };
   const file = h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { toast('Uploading...'); choose((await uploadImage(f)).url); toast('Image uploaded'); } catch (err) { toast(err.message, false); }
     e.target.value = '';
+    try { const r = await uploadMaybeCrop(f, def.crop); if (!r) return; toast('Uploading...'); choose(r.url); toast('Image uploaded'); } catch (err) { toast(err.message, false); }
   } });
   return h('div', { class: 'imgf' }, pv, h('div', { class: 'ctl' }, inp, h('div', { class: 'row' },
     h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => file.click() }, I('upload', 16), 'Upload'),
     h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => pickMedia(choose) }, I('image', 16), 'Library'),
+    def.crop ? h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: async () => { const v = inp.value.trim(); if (!v) return toast('Upload or choose an image first', false); const b = await cropImage(v, def.crop); if (!b) return; try { toast('Uploading...'); choose((await uploadBlob(b)).url); toast('Image cropped'); } catch (err) { toast(err.message, false); } } }, I('layout', 16), 'Crop') : null,
     val !== '' ? h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => choose('') }, I('x', 16), 'Remove') : null, file)));
 }
 function iconField(val, set) {
