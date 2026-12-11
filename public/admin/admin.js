@@ -157,12 +157,18 @@ const SECTIONS = [
         { k: 'title', label: 'Publication name', full: true }, { k: 'link', t: 'url', label: 'Web link' }, { k: 'year', label: 'Year' } ] },
       ID('name') ] },
   ] },
-  { key: 'achievements', label: 'Student Achievements', icon: 'trophy', group: 'Pages', view: '/achievements', idFrom: 'title', fields: [
-    { k: 'items', t: 'list', label: 'Achievements', full: true, thumb: 'image', itemLabel: x => x.title, newItem: () => ({ id: '', image: '', title: 'New achievement', award: '', event: '', date: new Date().toISOString().slice(0, 10), students: '', advisorId: '', description: '', link: '' }), fields: [
+  { key: 'achievements', label: 'Student Achievements', icon: 'trophy', group: 'Pages', view: '/achievements', idFrom: 'title',
+    // older entries kept students as plain text: turn them into member rows once
+    prepare: d => (d.items || []).forEach(x => { if (!Array.isArray(x.members)) { x.members = String(x.students || '').split(/\n|,|;/).map(s => s.trim()).filter(Boolean).map(name => ({ name, studentId: '', photo: '' })); delete x.students; } }),
+    fields: [
+    { k: 'items', t: 'list', label: 'Achievements', full: true, thumb: 'image', itemLabel: x => x.title, newItem: () => ({ id: '', image: '', title: 'New achievement', award: '', event: '', date: new Date().toISOString().slice(0, 10), team: '', members: [], advisorId: '', description: '', link: '' }), fields: [
       { k: 'image', t: 'image', label: 'Photo (wide 16:9)', full: true, crop: 16 / 9, hint: 'After choosing a file, drag and zoom to crop it 16:9. Use Crop to re-crop an existing photo.' }, { k: 'title', label: 'Title', full: true },
       { k: 'award', label: 'Award', hint: 'For example 1st Place, Gold Medal' }, { k: 'event', label: 'Competition / event' },
-      { k: 'date', t: 'date', label: 'Date' }, { k: 'students', t: 'textarea', rows: 3, label: 'Students', hint: 'One name per line, or separated by commas.' }, { k: 'advisorId', t: 'ref', dceOnly: true, label: 'Advisor', hint: 'Chosen from DCE lecturers. Add new lecturers in Lecturers first.' }, { k: 'link', t: 'url', label: 'Link (optional)' },
-      { k: 'description', t: 'textarea', label: 'Description', full: true }, ID('title') ] },
+      { k: 'date', t: 'date', label: 'Date' }, { k: 'team', label: 'Team name (optional)', hint: 'For example STELLARION' }, { k: 'advisorId', t: 'ref', dceOnly: true, label: 'Advisor', hint: 'Chosen from DCE lecturers. Add new lecturers in Lecturers first.' }, { k: 'link', t: 'url', label: 'Link (optional)' },
+      { k: 'description', t: 'textarea', label: 'Description', full: true },
+      { k: 'members', t: 'list', label: 'Students', full: true, thumb: 'photo', itemLabel: x => [x.name || 'New student', x.studentId].filter(Boolean).join('  ·  '), newItem: () => ({ name: '', studentId: '', photo: '' }), fields: [
+        { k: 'name', label: 'Student name' }, { k: 'studentId', label: 'Student ID (optional)' }, { k: 'photo', t: 'image', label: 'Photo', full: true, square: true, crop: 1 } ] },
+      ID('title') ] },
   ] },
   { key: 'outstanding', label: 'Outstanding Students', icon: 'award', group: 'Pages', view: '/students', idFrom: 'name', fields: [
     { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'subtitle', t: 'textarea', label: 'Subtitle', full: true, rows: 2 },
@@ -761,6 +767,7 @@ function renderSection() {
   };
   onDirty = updateDirty;
   if (sec.custom) { sec.custom(c); updateDirty(); return; }
+  if (sec.prepare) sec.prepare(DRAFT);
   const loose = [];
   const flush = () => { if (loose.length) { c.append(h('div', { class: 'box' }, fieldsGrid(DRAFT, loose.splice(0)))); } };
   for (const d of sec.fields) {

@@ -741,10 +741,22 @@
         "award": "Winner",
         "event": "Name of competition or event",
         "date": "2026-01-15",
-        "students": "Student A, Student B",
         "description": "A placeholder entry that shows the layout. Replace it with a real DCE student achievement in the admin panel.",
         "link": "",
-        "advisorId": ""
+        "advisorId": "",
+        "members": [
+          {
+            "name": "Student A",
+            "studentId": "",
+            "photo": ""
+          },
+          {
+            "name": "Student B",
+            "studentId": "",
+            "photo": ""
+          }
+        ],
+        "team": ""
       }
     ]
   },
