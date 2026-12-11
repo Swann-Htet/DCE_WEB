@@ -646,3 +646,5 @@ a.a4-adv:hover b{color:var(--accent)}
 .a4-maj[data-m=CE]{color:#fca5a5;background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3)}
 .a4-maj[data-m=DTBI]{color:#c4b5fd;background:rgba(139,92,246,.12);border-color:rgba(139,92,246,.32)}
 .a4-maj[data-m=MTA]{color:#fdba74;background:rgba(249,115,22,.1);border-color:rgba(249,115,22,.3)}
+/* achievement student names always in capitals */
+.a4-mt b{text-transform:uppercase;letter-spacing:.02em}
