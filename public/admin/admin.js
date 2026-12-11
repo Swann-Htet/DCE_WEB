@@ -259,6 +259,35 @@ function editPerson(p, done) {
   } }, I('save', 16), p && p.id ? 'Save profile' : 'Create profile');
   const close = modal(p && p.id ? 'Edit student profile' : 'New student profile', h('div', {}, h('p', { class: 'hint', style: 'margin:0 0 14px' }, 'Saved to Student Profiles straight away, so you can pick this student in other achievements too.'), fieldsGrid(o, PERSON_FIELDS)), saveBtn);
 }
+// searchable card grid of saved profiles; clicking a card adds or removes that student
+function pickPeople(arr, redraw) {
+  let q = '', mj = '';
+  const has = id => arr.some(m => m && m.pid === id);
+  const grid = h('div', { class: 'pk-grid' }), count = h('span', { class: 'pk-n' });
+  const inp = h('input', { type: 'search', placeholder: 'Search by name, student ID or cohort (for example DCE66)', oninput: e => { q = e.target.value.trim().toLowerCase(); paint(); } });
+  const pills = h('div', { class: 'pk-pills' }, [['', 'All'], ...MAJORS.map(([m]) => [m, m])].map(([v, t]) => h('button', { type: 'button', class: 'pk-pill' + (v === '' ? ' on' : ''), onclick: e => { mj = v; pills.querySelectorAll('.pk-pill').forEach(b => b.classList.toggle('on', b === e.currentTarget)); paint(); } }, t)));
+  const paint = () => {
+    const ps = peopleList().filter(p => (!mj || (p.major || 'DCE') === mj) && (!q || [p.name, p.studentId, (p.major || 'DCE') + (p.cohort || ''), p.cohort].join(' ').toLowerCase().includes(q)))
+      .sort((a, b) => String(a.name || '').trim().localeCompare(String(b.name || '').trim()));
+    count.textContent = `${ps.length} student${ps.length === 1 ? '' : 's'}`;
+    grid.innerHTML = '';
+    if (!ps.length) grid.append(h('div', { class: 'hint', style: 'grid-column:1/-1;padding:24px;text-align:center' }, peopleList().length ? 'No student matches this search.' : 'No student profiles yet. Use New student to add one.'));
+    ps.forEach(p => {
+      const ph = p.photo ? String(p.photo).replace(/'/g, '%27') : '', on = has(p.id);
+      grid.append(h('button', { type: 'button', class: 'pk-card' + (on ? ' on' : ''), title: on ? 'Click to remove' : 'Click to add', onclick: () => {
+        if (has(p.id)) arr.splice(arr.findIndex(m => m && m.pid === p.id), 1); else arr.push({ pid: p.id });
+        onDirty(); redraw(); paint(); } },
+        h('span', { class: 'pk-ph', style: ph ? `background-image:url('${ph}')` : '' }, ph ? '' : inits(p.name)),
+        h('b', {}, p.name), h('small', {}, p.studentId ? 'ID ' + p.studentId : 'No student ID'),
+        h('span', { class: 'pk-maj', 'data-m': p.major || 'DCE' }, (p.major || 'DCE') + (p.cohort || '')),
+        h('span', { class: 'pk-chk' }, I('check', 14))));
+    });
+  };
+  paint();
+  const close = modal('Add existing students', h('div', { class: 'pk' }, h('div', { class: 'pk-top' }, h('label', { class: 'pk-search' }, I('search', 18), inp), pills, count), grid),
+    h('button', { type: 'button', class: 'btn btn-acc btn-sm', onclick: () => close() }, I('check', 16), 'Done'));
+  setTimeout(() => inp.focus(), 50);
+}
 function membersField(obj, def) {
   if (!Array.isArray(obj[def.k])) obj[def.k] = [];
   const arr = obj[def.k], box = h('div', { class: 'mem' });
@@ -283,11 +312,8 @@ function membersField(obj, def) {
         h('button', { type: 'button', class: 'ibtn del', title: 'Remove from this achievement', onclick: () => { arr.splice(i, 1); onDirty(); draw(); } }, I('x', 16))));
     });
     if (!arr.length) list.append(h('div', { class: 'hint', style: 'padding:6px 2px' }, 'No students yet. Pick an existing student or add a new one.'));
-    const avail = peopleList().filter(p => !arr.some(m => m && m.pid === p.id));
-    const sel = h('select', { onchange: e => { const v = e.target.value; if (v) { arr.push({ pid: v }); onDirty(); draw(); } } },
-      h('option', { value: '' }, peopleList().length ? (avail.length ? '-- Add an existing student --' : 'All saved students are added') : 'No student profiles yet'),
-      ...MAJORS.map(([mj]) => { const os = avail.filter(p => (p.major || 'DCE') === mj); return os.length ? h('optgroup', { label: mj }, os.map(p => h('option', { value: p.id }, [p.name, (p.major || 'DCE') + (p.cohort || ''), p.studentId].filter(Boolean).join('  ·  ')))) : null; }));
-    box.append(list, h('div', { class: 'mem-add' }, sel, h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => editPerson(null, id => { arr.push({ pid: id }); onDirty(); draw(); }) }, I('plus', 16), 'New student')));
+    const add = h('button', { type: 'button', class: 'btn btn-acc btn-sm', onclick: () => pickPeople(arr, draw) }, I('search', 16), 'Add existing student');
+    box.append(list, h('div', { class: 'mem-add' }, add, h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => editPerson(null, id => { arr.push({ pid: id }); onDirty(); draw(); }) }, I('plus', 16), 'New student')));
   };
   draw.isConnected = () => box.isConnected;
   MEM_BOXES.add(draw);
