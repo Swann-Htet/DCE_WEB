@@ -186,10 +186,10 @@ const achMembers = a => (Array.isArray(a.members) && a.members.length ? a.member
   .map(m => m && m.pid ? (person(m.pid) ? { ...person(m.pid), pid: m.pid } : null) : m).filter(m => m && m.name).map(splitMajor);
 const majTag = m => `<span class="a4-maj" data-m="${esc(m.major || 'DCE')}">${esc((m.major || 'DCE') + (m.cohort || ''))}</span>`;
 const memPh = m => `<span class="a4-ph">${m.photo ? img(m.photo, m.name) : `<b>${esc(initials(m.name))}</b>`}</span>`;
-const achIdx = a => items('achievements').indexOf(a);
+const achId = a => idOf(a, items('achievements').indexOf(a));
 function achCard(a) {
   const ms = achMembers(a), more = ms.length - 5;
-  return `<article class="ach4 ach5 reveal" data-tier="${tierOf(a.award || '')}" data-y="${esc(String(a.date || '').slice(0, 4))}" data-ach="${achIdx(a)}" tabindex="0" role="button" aria-label="View details: ${esc(a.title)}">
+  return `<a class="ach4 ach5 reveal" href="/achievements/${encodeURIComponent(achId(a))}" data-tier="${tierOf(a.award || '')}" data-y="${esc(String(a.date || '').slice(0, 4))}">
     <div class="a4-media">${img(a.image, a.title)}
       ${a.award ? `<span class="a4-award">${icon('trophy', 15)} ${esc(a.award)}</span>` : ''}
       ${a.date ? `<span class="a4-date">${icon('calendar', 13)} ${fmtDate(a.date)}</span>` : ''}</div>
@@ -200,38 +200,39 @@ function achCard(a) {
         ${ms.length ? `<div class="a5-stack">${ms.slice(0, 5).map(m => memPh(m).replace('<span class="a4-ph">', `<span class="a4-ph" title="${esc(m.name)}">`)).join('')}${more > 0 ? `<span class="a4-ph a5-more"><b>+${more}</b></span>` : ''}</div>` : ''}
         <span class="a5-meta">${a.team ? `Team <b>${esc(a.team)}</b>` : ms.length ? `<b>${ms.length}</b> student${ms.length > 1 ? 's' : ''}` : ''}</span>
         <span class="a5-go">Details ${icon('arrow-right', 15)}</span>
-      </div></div></article>`;
+      </div></div></a>`;
 }
-function achDetail(a) {
-  const ms = achMembers(a), L = lecturerById(a.advisorId);
+function pageAch(id) {
+  const all = items('achievements'), a = all.find(x => achId(x) === id);
+  if (!a) return notFound();
+  const ms = achMembers(a), L = lecturerById(a.advisorId), tier = tierOf(a.award || '');
   const paras = String(a.description || '').split(/\n\s*\n|\n/).map(x => x.trim()).filter(Boolean);
   const row = m => { const inner = `${memPh(m)}<span class="a4-mt"><span class="a4-nm"><b>${esc(m.name)}</b>${majTag(m)}</span>${m.studentId ? `<small>ID ${esc(m.studentId)}</small>` : ''}</span>`;
     return m.pid ? `<a class="a4-m amem" href="/people/${encodeURIComponent(m.pid)}">${inner}<span class="amem-go">Profile ${icon('chevron-right', 14)}</span></a>` : `<div class="a4-m">${inner}</div>`; };
-  return `<div class="amod" data-tier="${tierOf(a.award || '')}"><div class="amod-c" role="dialog" aria-modal="true" aria-label="${esc(a.title)}" data-lenis-prevent>
-    <button type="button" class="amod-x" aria-label="Close">${icon('x', 22)}</button>
-    <div class="a4-media">${img(a.image, a.title)}${a.award ? `<span class="a4-award">${icon('trophy', 15)} ${esc(a.award)}</span>` : ''}</div>
-    <div class="amod-b">
-      <div class="amod-tags">${a.event ? `<span class="a4-event">${icon('award', 14)} ${esc(a.event)}</span>` : ''}${a.date ? `<span class="amod-date">${icon('calendar', 13)} ${fmtDate(a.date)}</span>` : ''}</div>
-      <h2>${esc(a.title)}</h2>
+  const others = sortByDate(all.filter(x => x !== a)).slice(0, 2);
+  const bn = C.pageBanners.achievements || {};
+  return `<section class="pbanner" style="padding:90px 0 36px"><div class="slide-bg" data-bg="${url(bn.image)}"></div><div class="wrap">
+    <div class="crumbs"><a href="/">${icon('home', 14)} Home</a>${icon('chevron-right', 14)}<a href="/achievements">${esc(bn.title || 'Achievements')}</a>${icon('chevron-right', 14)}<span>${esc(a.title)}</span></div></div></section>
+  <section class="sec ad" data-tier="${tier}" style="padding-top:36px;min-height:0"><div class="wrap">
+    <div class="ad-head reveal">
+      <div class="amod-tags">${a.award ? `<span class="a4-award ad-award">${icon('trophy', 15)} ${esc(a.award)}</span>` : ''}${a.event ? `<span class="a4-event">${icon('award', 14)} ${esc(a.event)}</span>` : ''}${a.date ? `<span class="amod-date">${icon('calendar', 13)} ${fmtDate(a.date)}</span>` : ''}</div>
+      <h1>${esc(a.title)}</h1>
       ${a.team ? `<span class="a4-team">${icon('users', 14)} Team <b>${esc(a.team)}</b></span>` : ''}
-      ${paras.length ? `<div class="amod-desc">${paras.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
-      ${ms.length ? `<h4>${icon('users', 15)} Students <span>${ms.length}</span></h4><div class="a4-members">${ms.map(row).join('')}</div>` : ''}
-      ${L ? `<h4>${icon('graduation', 15)} Advisor</h4><a class="a4-adv amod-adv" href="/lecturers/${encodeURIComponent(a.advisorId)}">${avatar(L.photo, L.name)}<span><b>${esc(lecName(L))}</b><small>View lecturer profile</small></span></a>` : ''}
-      ${a.link ? `<a class="btn btn-acc amod-link" href="${url(a.link)}" target="_blank" rel="noopener">Read the announcement ${icon('external', 16)}</a>` : ''}
-    </div></div></div>`;
+    </div>
+    <div class="ad-grid">
+      <div class="ad-main reveal">
+        <div class="ad-photo">${img(a.image, a.title)}</div>
+        ${paras.length ? `<div class="amod-desc">${paras.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
+        ${a.link ? `<a class="btn btn-acc amod-link" href="${url(a.link)}" target="_blank" rel="noopener">Read the announcement ${icon('external', 16)}</a>` : ''}
+      </div>
+      <aside class="ad-side reveal">
+        ${ms.length ? `<div class="ad-box"><h4>${icon('users', 15)} Students <span>${ms.length}</span></h4><div class="a4-members">${ms.map(row).join('')}</div></div>` : ''}
+        ${L ? `<div class="ad-box"><h4>${icon('graduation', 15)} Advisor</h4><a class="a4-adv amod-adv" href="/lecturers/${encodeURIComponent(a.advisorId)}">${avatar(L.photo, L.name)}<span><b>${esc(lecName(L))}</b><small>View lecturer profile</small></span></a></div>` : ''}
+        <a class="btn btn-ghost ad-back" href="/achievements">${icon('arrow-left', 17)} All achievements</a>
+      </aside>
+    </div></div></section>
+  ${others.length ? `<section class="sec alt" style="min-height:0;padding:64px 0"><div class="wrap">${head('More', 'Other achievements', '', '/achievements', 'View all')}<div class="grid g2 ach-grid">${others.map(achCard).join('')}</div></div></section>` : ''}`;
 }
-function openAch(i) {
-  const a = items('achievements')[i]; if (!a) return;
-  const t = document.createElement('div'); t.innerHTML = achDetail(a); const m = t.firstElementChild;
-  const last = document.activeElement;
-  const close = () => { m.classList.remove('in'); setTimeout(() => m.remove(), 250); removeEventListener('keydown', key); window.lenis && lenis.start(); last && last.focus && last.focus({ preventScroll: true }); };
-  const key = ev => ev.key === 'Escape' && close();
-  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('.amod-x') || ev.target.closest('a[href^="/"]')) close(); });
-  addEventListener('keydown', key); document.body.append(m); window.lenis && lenis.stop();
-  requestAnimationFrame(() => m.classList.add('in')); m.querySelector('.amod-x').focus({ preventScroll: true });
-}
-document.addEventListener('click', e => { const c = e.target.closest('[data-ach]'); if (c && !e.target.closest('a')) openAch(+c.dataset.ach); });
-document.addEventListener('keydown', e => { const c = e.target.closest && e.target.closest('[data-ach]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openAch(+c.dataset.ach); } });
 
 // ---------- student profile ----------
 function pagePerson(id) {
@@ -536,6 +537,7 @@ const routes = [
   [/^\/lecturers\/?$/, () => [pageLecturers(), initLecturers]],
   [/^\/lecturers\/([^/]+)$/, m => [pageLecturer(decodeURIComponent(m[1]))]],
   [/^\/achievements\/?$/, () => [pageAchievements(), initAchievements]],
+  [/^\/achievements\/([^/]+)$/, m => [pageAch(decodeURIComponent(m[1]))]],
   [/^\/projects\/?$/, () => [pageProjects(), initProjects]],
   [/^\/projects\/([^/]+)$/, m => [pageProject(decodeURIComponent(m[1]))]],
   [/^\/news\/?$/, () => [pageNews()]],
