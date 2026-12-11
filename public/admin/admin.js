@@ -159,15 +159,19 @@ const SECTIONS = [
   ] },
   { key: 'achievements', label: 'Student Achievements', icon: 'trophy', group: 'Pages', view: '/achievements', idFrom: 'title',
     // older entries kept students as plain text: turn them into member rows once
-    prepare: d => (d.items || []).forEach(x => { if (!Array.isArray(x.members)) { x.members = String(x.students || '').split(/\n|,|;/).map(s => s.trim()).filter(Boolean).map(name => ({ name, studentId: '', photo: '' })); delete x.students; } }),
+    prepare: d => (d.items || []).forEach(x => { if (!Array.isArray(x.members)) { x.members = String(x.students || '').split(/\n|,|;/).map(s => s.trim()).filter(Boolean).map(name => ({ name, studentId: '', photo: '' })); delete x.students; }
+      x.members.forEach(m => { const r = !m.major && String(m.name || '').match(/\s*[•·|\-–,]?\s*\b(DCE|SE|CE|DTBI|MTA)\s*(\d{2,4})?\s*$/i); if (r && r.index > 0 && (r[2] || /[•·|\-–,]/.test(r[0]))) { m.name = m.name.slice(0, r.index).trim(); m.major = r[1].toUpperCase(); m.cohort = m.cohort || r[2] || ''; } }); }),
     fields: [
     { k: 'items', t: 'list', label: 'Achievements', full: true, thumb: 'image', itemLabel: x => x.title, newItem: () => ({ id: '', image: '', title: 'New achievement', award: '', event: '', date: new Date().toISOString().slice(0, 10), team: '', members: [], advisorId: '', description: '', link: '' }), fields: [
       { k: 'image', t: 'image', label: 'Photo (wide 16:9)', full: true, crop: 16 / 9, hint: 'After choosing a file, drag and zoom to crop it 16:9. Use Crop to re-crop an existing photo.' }, { k: 'title', label: 'Title', full: true },
       { k: 'award', label: 'Award', hint: 'For example 1st Place, Gold Medal' }, { k: 'event', label: 'Competition / event' },
       { k: 'date', t: 'date', label: 'Date' }, { k: 'team', label: 'Team name (optional)', hint: 'For example STELLARION' }, { k: 'advisorId', t: 'ref', dceOnly: true, label: 'Advisor', hint: 'Chosen from DCE lecturers. Add new lecturers in Lecturers first.' }, { k: 'link', t: 'url', label: 'Link (optional)' },
       { k: 'description', t: 'textarea', label: 'Description', full: true },
-      { k: 'members', t: 'list', label: 'Students', full: true, thumb: 'photo', itemLabel: x => [x.name || 'New student', x.studentId].filter(Boolean).join('  ·  '), newItem: () => ({ name: '', studentId: '', photo: '' }), fields: [
-        { k: 'name', label: 'Student name' }, { k: 'studentId', label: 'Student ID (optional)' }, { k: 'photo', t: 'image', label: 'Photo', full: true, square: true, crop: 1 } ] },
+      { k: 'members', t: 'list', label: 'Students', full: true, thumb: 'photo', itemLabel: x => [x.name || 'New student', (x.major || 'DCE') + (x.cohort || '')].filter(Boolean).join('  ·  '), newItem: () => ({ name: '', studentId: '', major: 'DCE', cohort: '', photo: '' }), fields: [
+        { k: 'name', label: 'Student name' }, { k: 'studentId', label: 'Student ID (optional)' },
+        { k: 'major', t: 'select', label: 'Major', default: 'DCE', options: [['DCE', 'DCE: Digital and Communication Engineering'], ['SE', 'SE: Software Engineering'], ['CE', 'CE: Computer Engineering'], ['DTBI', 'DTBI: Digital Technology for Business Innovation'], ['MTA', 'MTA: Multimedia Technology and Animation']] },
+        { k: 'cohort', label: 'Cohort (optional)', hint: 'Intake year, for example 66. Shown as DCE66.' },
+        { k: 'photo', t: 'image', label: 'Photo', full: true, square: true, crop: 1 } ] },
       ID('title') ] },
   ] },
   { key: 'outstanding', label: 'Outstanding Students', icon: 'award', group: 'Pages', view: '/students', idFrom: 'name', fields: [
@@ -356,6 +360,7 @@ function field(obj, def) {
     case 'ref': return wrap(label, refField(val, set, def), hint);
     case 'refs': return wrap(label, refsField(Array.isArray(val) ? val : (obj[def.k] = []), set), hint);
     case 'video': return wrap(label, videoField(val, set), hint);
+    case 'select': return wrap(label, h('select', { onchange: e => set(e.target.value) }, (def.options || []).map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return h('option', { value: v, selected: (val ?? def.default ?? '') === v }, t); })), hint);
     case 'gallery': return h('div', { class: 'f full' }, label, galleryField(obj, def), hint);
     case 'textarea': return wrap(label, h('textarea', { rows: def.rows || 4, value: val ?? '', oninput: e => set(e.target.value) }), hint);
     case 'number': return wrap(label, h('input', { type: 'number', value: val ?? '', oninput: e => set(e.target.value === '' ? '' : +e.target.value) }), hint);

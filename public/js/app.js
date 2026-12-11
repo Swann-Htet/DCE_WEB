@@ -179,7 +179,8 @@ function projectCard(p, i) {
 }
 const names = s => String(s || '').split(/\n|,|;/).map(x => x.trim()).filter(Boolean);
 const tierOf = t => /runner|2nd|second|silver/i.test(t) ? 'silver' : /3rd|third|bronze/i.test(t) ? 'bronze' : 'gold';
-const achMembers = a => Array.isArray(a.members) && a.members.length ? a.members.filter(m => m && m.name) : names(a.students).map(name => ({ name }));
+const splitMajor = m => { const r = !m.major && String(m.name || '').match(/\s*[•·|\-–,]?\s*\b(DCE|SE|CE|DTBI|MTA)\s*(\d{2,4})?\s*$/i); return r && r.index > 0 && (r[2] || /[•·|\-–,]/.test(r[0])) ? { ...m, name: m.name.slice(0, r.index).trim(), major: r[1].toUpperCase(), cohort: m.cohort || r[2] || '' } : m; };
+const achMembers = a => Array.isArray(a.members) && a.members.length ? a.members.filter(m => m && m.name).map(splitMajor) : names(a.students).map(name => splitMajor({ name }));
 function achCard(a) {
   const ms = achMembers(a), d = String(a.description || ''), L = lecturerById(a.advisorId);
   const adv = L ? `<a class="a4-adv" href="/lecturers/${encodeURIComponent(a.advisorId)}">${avatar(L.photo, L.name)}<span><small>Advisor</small><b>${esc(lecName(L))}</b></span></a>`
@@ -193,7 +194,7 @@ function achCard(a) {
       <h3>${esc(a.title)}</h3>
       ${a.team ? `<span class="a4-team">${icon('users', 14)} Team <b>${esc(a.team)}</b></span>` : ''}
       ${d ? `<div class="ac-desc"><p>${esc(d)}</p>${d.length > 160 ? `<button type="button" class="ac-more">Show more ${icon('chevron-down', 14)}</button>` : ''}</div>` : ''}
-      ${ms.length ? `<div class="a4-members">${ms.map(m => `<div class="a4-m"><span class="a4-ph">${m.photo ? img(m.photo, m.name) : `<b>${esc(initials(m.name))}</b>`}</span><span class="a4-mt"><b title="${esc(m.name)}">${esc(m.name)}</b>${m.studentId ? `<small>ID ${esc(m.studentId)}</small>` : ''}</span></div>`).join('')}</div>` : ''}
+      ${ms.length ? `<div class="a4-members">${ms.map(m => `<div class="a4-m"><span class="a4-ph">${m.photo ? img(m.photo, m.name) : `<b>${esc(initials(m.name))}</b>`}</span><span class="a4-mt"><span class="a4-nm"><b title="${esc(m.name)}">${esc(m.name)}</b>${m.name && (m.major || m.cohort || a.members) ? `<span class="a4-maj" data-m="${esc(m.major || 'DCE')}">${esc((m.major || 'DCE') + (m.cohort || ''))}</span>` : ''}</span>${m.studentId ? `<small>ID ${esc(m.studentId)}</small>` : ''}</span></div>`).join('')}</div>` : ''}
     </div>
     ${adv || a.link ? `<div class="a4-foot">${adv || '<span></span>'}${a.link ? `<a class="a4-link" href="${url(a.link)}" target="_blank" rel="noopener">Details ${icon('external', 14)}</a>` : ''}</div>` : ''}
   </article>`;

@@ -637,3 +637,12 @@ a.a4-adv:hover b{color:var(--accent)}
 .a4-mt{display:flex;flex-direction:column;min-width:0;gap:2px}
 .a4-mt b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a4-mt small{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+
+.a4-nm{display:flex;align-items:center;gap:8px;min-width:0}
+.a4-nm b{min-width:0}
+.a4-maj{flex:none;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.06em;color:#bfe3ff;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3)}
+.a4-maj[data-m=DCE]{color:var(--accent);background:var(--accent-soft);border-color:rgba(245,166,35,.35)}
+.a4-maj[data-m=SE]{color:#86efac;background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.3)}
+.a4-maj[data-m=CE]{color:#fca5a5;background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3)}
+.a4-maj[data-m=DTBI]{color:#c4b5fd;background:rgba(139,92,246,.12);border-color:rgba(139,92,246,.32)}
+.a4-maj[data-m=MTA]{color:#fdba74;background:rgba(249,115,22,.1);border-color:rgba(249,115,22,.3)}
