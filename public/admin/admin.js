@@ -159,9 +159,9 @@ const SECTIONS = [
   ] },
   { key: 'achievements', label: 'Student Achievements', icon: 'trophy', group: 'Pages', view: '/achievements', idFrom: 'title', fields: [
     { k: 'items', t: 'list', label: 'Achievements', full: true, thumb: 'image', itemLabel: x => x.title, newItem: () => ({ id: '', image: '', title: 'New achievement', award: '', event: '', date: new Date().toISOString().slice(0, 10), students: '', advisor: '', description: '', link: '' }), fields: [
-      { k: 'image', t: 'image', label: 'Photo', full: true }, { k: 'title', label: 'Title', full: true },
+      { k: 'image', t: 'image', label: 'Photo (wide 16:9)', full: true, crop: 16 / 9, hint: 'After choosing a file, drag and zoom to crop it 16:9. Use Crop to re-crop an existing photo.' }, { k: 'title', label: 'Title', full: true },
       { k: 'award', label: 'Award', hint: 'For example 1st Place, Gold Medal' }, { k: 'event', label: 'Competition / event' },
-      { k: 'date', t: 'date', label: 'Date' }, { k: 'students', label: 'Students' }, { k: 'advisor', label: 'Advisor' }, { k: 'link', t: 'url', label: 'Link (optional)' },
+      { k: 'date', t: 'date', label: 'Date' }, { k: 'students', t: 'textarea', rows: 3, label: 'Students', hint: 'One name per line, or separated by commas.' }, { k: 'advisor', label: 'Advisor' }, { k: 'link', t: 'url', label: 'Link (optional)' },
       { k: 'description', t: 'textarea', label: 'Description', full: true }, ID('title') ] },
   ] },
   { key: 'outstanding', label: 'Outstanding Students', icon: 'award', group: 'Pages', view: '/students', idFrom: 'name', fields: [

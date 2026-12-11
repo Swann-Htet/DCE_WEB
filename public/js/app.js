@@ -177,13 +177,19 @@ function projectCard(p, i) {
         ${adv ? `<div class="pc-adv">${avatar(adv.photo, adv.name)}<span><small>Advisor</small>${esc(adv.name)}</span></div>` : p.advisor ? `<div class="pc-adv"><span><small>Advisor</small>${esc(p.advisor)}</span></div>` : ''}
       </div></div></a>`;
 }
+const names = s => String(s || '').split(/\n|,|;/).map(x => x.trim()).filter(Boolean);
 function achCard(a) {
-  return `<div class="mcard reveal"><div class="thumb">${img(a.image, a.title)}${a.award ? `<span class="badge">${icon('trophy', 13)} ${esc(a.award)}</span>` : ''}</div><div class="body">
-    <h3>${esc(a.title)}</h3>${a.event ? `<div class="meta"><span>${icon('award', 14)}${esc(a.event)}</span></div>` : ''}
-    <p>${esc(a.description)}</p>
-    <div class="meta">${a.date ? `<span>${icon('calendar', 14)}${fmtDate(a.date)}</span>` : ''}${a.students ? `<span>${icon('users', 14)}${esc(a.students)}</span>` : ''}${a.advisor ? `<span>${icon('user', 14)}Advisor: ${esc(a.advisor)}</span>` : ''}</div>
-    ${a.link ? `<a class="more" href="${url(a.link)}" target="_blank" rel="noopener">Read more ${icon('external', 15)}</a>` : ''}</div></div>`;
+  const st = names(a.students), d = String(a.description || '');
+  return `<article class="mcard acard reveal"><div class="thumb">${img(a.image, a.title)}
+      ${a.award ? `<span class="ac-award">${icon('trophy', 14)} ${esc(a.award)}</span>` : ''}
+      ${a.date ? `<span class="ac-date">${icon('calendar', 13)} ${fmtDate(a.date)}</span>` : ''}</div>
+    <div class="body">${a.event ? `<span class="ac-event">${icon('award', 14)} ${esc(a.event)}</span>` : ''}
+      <h3>${esc(a.title)}</h3>
+      ${d ? `<div class="ac-desc"><p>${esc(d)}</p>${d.length > 170 ? `<button type="button" class="ac-more">Show more ${icon('chevron-down', 14)}</button>` : ''}</div>` : ''}
+      ${st.length ? `<div class="ac-team">${st.map(n => `<span>${icon('user', 12)} ${esc(n)}</span>`).join('')}</div>` : ''}
+      ${a.advisor || a.link ? `<div class="ac-foot">${a.advisor ? `<span>${icon('graduation', 14)} Advisor: ${esc(a.advisor)}</span>` : '<span></span>'}${a.link ? `<a class="more" href="${url(a.link)}" target="_blank" rel="noopener">Read more ${icon('external', 15)}</a>` : ''}</div>` : ''}</div></article>`;
 }
+document.addEventListener('click', e => { const b = e.target.closest('.ac-more'); if (!b) return; const o = b.parentElement.classList.toggle('open'); b.innerHTML = (o ? 'Show less ' : 'Show more ') + icon(o ? 'chevron-up' : 'chevron-down', 14); });
 function newsCard(n, i) {
   return `<a class="mcard reveal" href="/news/${encodeURIComponent(idOf(n, i))}"><div class="thumb">${img(n.image, n.title)}${(n.images || []).filter(Boolean).length > 1 ? `<span class="ncount">${icon('image', 13)} ${n.images.filter(Boolean).length}</span>` : ''}</div><div class="body">
     <div class="meta"><span>${icon('calendar', 14)}${fmtDate(n.date)}</span></div><h3>${esc(n.title)}</h3><p>${esc(n.summary)}</p></div></a>`;
@@ -360,7 +366,7 @@ function pageAchievements() {
   const years = [...new Set(as.map(a => String(a.date || '').slice(0, 4)).filter(Boolean))];
   return pageBanner('achievements') + `<section class="sec" style="padding-top:48px"><div class="wrap">
     ${years.length > 1 ? `<div class="pills" style="margin-bottom:32px" id="ayears"><button class="pill on" data-y="">All years</button>${years.map(y => `<button class="pill" data-y="${esc(y)}">${esc(y)}</button>`).join('')}</div>` : ''}
-    ${as.length ? `<div class="grid g3" id="agrid">${as.map(a => achCard(a).replace('<div class="mcard reveal"', `<div class="mcard reveal" data-y="${esc(String(a.date || '').slice(0, 4))}"`)).join('')}</div>` : empty('trophy', 'No achievements posted yet.')}
+    ${as.length ? `<div class="grid g3" id="agrid">${as.map(a => achCard(a).replace('<article class="mcard acard reveal"', `<article class="mcard acard reveal" data-y="${esc(String(a.date || '').slice(0, 4))}"`)).join('')}</div>` : empty('trophy', 'No achievements posted yet.')}
   </div></section>`;
 }
 function initAchievements() {
