@@ -93,7 +93,9 @@ const SECTIONS = [
   ] },
   { key: 'overview', label: 'About & Key Facts', icon: 'book', group: 'Home page', view: '/', fields: [
     { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'body', t: 'textarea', label: 'Text', full: true, rows: 7 },
-    { k: 'image', t: 'image', label: 'Image', full: true },
+    { k: 'image', t: 'image', label: 'Image', full: true, hint: 'Also used as the video poster.' },
+    { k: 'video', t: 'video', label: 'Video (optional, shown instead of the image)', full: true, hint: 'Paste a YouTube or Vimeo link (recommended), or upload a short MP4 up to 4 MB.' },
+    { k: 'videoAutoplay', t: 'bool', default: true, text: 'Play uploaded MP4 automatically, muted, on loop (otherwise show controls)', full: true },
     { k: 'facts', t: 'list', label: 'Key facts (strip under banner)', full: true, itemLabel: x => `${x.label}: ${x.value}`, newItem: () => ({ label: 'Label', value: 'Value' }), fields: [{ k: 'label', label: 'Label' }, { k: 'value', label: 'Value' }] },
   ] },
   { key: 'highlights', label: 'Highlights', icon: 'zap', group: 'Home page', view: '/', fields: [
@@ -124,7 +126,7 @@ const SECTIONS = [
 
   { key: 'pageBanners', label: 'Page Banners', icon: 'image', group: 'Pages', fields: [
     ['studyPlan', 'Study Plan page', '/study-plan'], ['lecturers', 'Lecturers page', '/lecturers'], ['achievements', 'Achievements page', '/achievements'],
-    ['projects', 'Projects page', '/projects'], ['news', 'News page', '/news'], ['contact', 'Contact page', '/contact'],
+    ['projects', 'Projects page', '/projects'], ['outstanding', 'Outstanding Students page', '/students'], ['news', 'News page', '/news'], ['contact', 'Contact page', '/contact'],
   ].map(([k, label]) => ({ k, t: 'group', box: label, fields: BANNER })) },
   { key: 'studyPlan', label: 'Study Plan', icon: 'calendar', group: 'Pages', view: '/study-plan', fields: [
     { k: 'intro', t: 'textarea', label: 'Intro text', full: true }, { k: 'note', t: 'textarea', label: 'Note box', full: true },
@@ -139,8 +141,10 @@ const SECTIONS = [
           { k: 'note', t: 'textarea', label: 'Equivalent courses / notes', full: true, rows: 3 } ] } ] } ] },
   ] },
   { key: 'lecturers', label: 'Lecturers', icon: 'users', group: 'Pages', view: '/lecturers', idFrom: 'name', fields: [
-    { k: 'items', t: 'list', label: 'Lecturer profiles', full: true, thumb: 'photo', itemLabel: x => [x.academicTitle, x.name].filter(Boolean).join(' '),
-      newItem: () => ({ id: '', photo: '', name: 'New Lecturer', academicTitle: '', position: '', email: '', office: '', website: '', bio: '', specializations: [], publications: [] }), fields: [
+    { k: 'items', t: 'list', label: 'Lecturer profiles', full: true, thumb: 'photo', itemLabel: x => [x.academicTitle, x.name].filter(Boolean).join(' ') + (x.dce === false ? '  ·  other major' : ''),
+      newItem: () => ({ id: '', dce: true, department: 'Digital and Communication Engineering', photo: '', name: 'New Lecturer', academicTitle: '', position: '', email: '', office: '', website: '', bio: '', specializations: [], publications: [] }), fields: [
+      { k: 'dce', t: 'bool', default: true, text: 'DCE lecturer (show on the Lecturers page)', full: true, hint: 'Untick for lecturers from other majors. They stay off the Lecturers page but can still be picked as a project advisor or committee member.' },
+      { k: 'department', label: 'Major / department', full: true },
       { k: 'photo', t: 'image', label: 'Photo', square: true, full: true, hint: 'Square photo works best.' },
       { k: 'academicTitle', label: 'Academic title', hint: 'For example Asst. Prof. Dr.' }, { k: 'name', label: 'Full name' },
       { k: 'position', label: 'Position (optional)', hint: 'For example Program Chair' }, { k: 'email', label: 'Email' },
@@ -158,11 +162,22 @@ const SECTIONS = [
       { k: 'date', t: 'date', label: 'Date' }, { k: 'students', label: 'Students' }, { k: 'advisor', label: 'Advisor' }, { k: 'link', t: 'url', label: 'Link (optional)' },
       { k: 'description', t: 'textarea', label: 'Description', full: true }, ID('title') ] },
   ] },
+  { key: 'outstanding', label: 'Outstanding Students', icon: 'award', group: 'Pages', view: '/students', idFrom: 'name', fields: [
+    { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'subtitle', t: 'textarea', label: 'Subtitle', full: true, rows: 2 },
+    { k: 'frame', t: 'image', label: 'Photo frame overlay (optional)', full: true, hint: 'A transparent PNG frame laid over every student photo, for example a DCE frame from DCE Image Studio (dcestudio.vercel.app). Use a 4:5 portrait frame.' },
+    { k: 'items', t: 'list', label: 'Students', full: true, thumb: 'photo', itemLabel: x => [x.name, x.cohort].filter(Boolean).join('  ·  '), newItem: () => ({ id: '', photo: '', name: 'New student', studentId: '', cohort: '', award: '', achievement: '', description: '', link: '' }), fields: [
+      { k: 'photo', t: 'image', label: 'Photo (portrait 4:5)', full: true, square: true }, { k: 'name', label: 'Full name' }, { k: 'studentId', label: 'Student ID' },
+      { k: 'cohort', label: 'Cohort / year', hint: 'For example DCE 2022. Used as a filter.' }, { k: 'award', label: 'Award badge', hint: 'Short, for example Grand Prize' },
+      { k: 'achievement', label: 'Achievement / honour', full: true }, { k: 'description', t: 'textarea', label: 'Description', full: true }, { k: 'link', t: 'url', label: 'Link (optional)', full: true }, ID('name') ] },
+  ] },
   { key: 'projects', label: 'Project Showcase', icon: 'folder', group: 'Pages', view: '/projects', idFrom: 'title', fields: [
-    { k: 'items', t: 'list', label: 'Projects', full: true, thumb: 'image', itemLabel: x => `${x.title}${x.year ? ' (' + x.year + ')' : ''}`, newItem: () => ({ id: '', image: '', title: 'New project', year: String(new Date().getFullYear()), category: '', team: '', advisor: '', summary: '', description: '', tags: [], links: [] }), fields: [
+    { k: 'items', t: 'list', label: 'Projects', full: true, thumb: 'image', itemLabel: x => `${x.title}${x.year ? ' (' + x.year + ')' : ''}`, newItem: () => ({ id: '', image: '', title: 'New project', year: String(new Date().getFullYear()), category: '', summary: '', description: '', tags: [], students: [{ name: '', studentId: '', photo: '' }, { name: '', studentId: '', photo: '' }, { name: '', studentId: '', photo: '' }], advisorId: '', committeeIds: [], links: [] }), fields: [
       { k: 'image', t: 'image', label: 'Cover image', full: true }, { k: 'title', label: 'Title', full: true },
       { k: 'year', label: 'Year' }, { k: 'category', label: 'Category', hint: 'Used as a filter, for example IoT, Network, Security' },
-      { k: 'team', label: 'Team members' }, { k: 'advisor', label: 'Advisor' },
+      { k: 'advisorId', t: 'ref', label: 'Advisor', hint: 'Chosen from Lecturers (DCE and other majors). Save new lecturers first.' },
+      { k: 'committeeIds', t: 'refs', label: 'Committee', hint: 'Add one or more lecturers.' },
+      { k: 'students', t: 'list', label: 'Students', full: true, thumb: 'photo', itemLabel: x => [x.name || 'New student', x.studentId].filter(Boolean).join('  ·  '), newItem: () => ({ name: '', studentId: '', photo: '' }), fields: [
+        { k: 'name', label: 'Student name' }, { k: 'studentId', label: 'Student ID' }, { k: 'photo', t: 'image', label: 'Photo', square: true, full: true } ] },
       { k: 'summary', t: 'textarea', label: 'Short summary (card)', full: true, rows: 2 }, { k: 'description', t: 'textarea', label: 'Full description', full: true, rows: 7 },
       { k: 'tags', t: 'tags', label: 'Tags', full: true },
       { k: 'links', t: 'list', label: 'Links', full: true, itemLabel: x => x.label || x.url, newItem: () => ({ label: 'Video', url: '' }), fields: [{ k: 'label', label: 'Label' }, { k: 'url', t: 'url', label: 'URL' }] },
@@ -179,6 +194,58 @@ const SECTIONS = [
 ];
 const byKey = k => SECTIONS.find(s => s.key === k);
 
+// ---------- extra field types: checkbox, lecturer picker(s), video ----------
+const lecturerOptions = () => (CONTENT.lecturers.items || []).filter(l => l.id).map(l => ({ id: l.id, label: [l.academicTitle, l.name].filter(Boolean).join(' ') + (l.dce === false ? `  (${l.department || 'other major'})` : ''), dce: l.dce !== false }));
+function boolField(val, set, def) {
+  return h('label', { class: 'cv-chk', style: 'padding:6px 0' }, h('input', { type: 'checkbox', checked: def.default === true ? val !== false : !!val, onchange: e => set(e.target.checked) }), def.text || 'Yes');
+}
+function lecSelect(val, onPick, exclude = []) {
+  const opts = lecturerOptions();
+  const sel = h('select', { onchange: e => onPick(e.target.value) },
+    h('option', { value: '' }, opts.length ? '-- Select a lecturer --' : 'No saved lecturers yet'),
+    h('optgroup', { label: 'DCE lecturers' }, opts.filter(o => o.dce && !exclude.includes(o.id)).map(o => h('option', { value: o.id, selected: o.id === val }, o.label))),
+    h('optgroup', { label: 'Other majors' }, opts.filter(o => !o.dce && !exclude.includes(o.id)).map(o => h('option', { value: o.id, selected: o.id === val }, o.label))));
+  if (val && !opts.some(o => o.id === val)) sel.prepend(h('option', { value: val, selected: true }, `(missing lecturer: ${val})`));
+  return sel;
+}
+function refField(val, set) { return lecSelect(val || '', v => set(v)); }
+function refsField(arr, set) {
+  const box = h('div', { class: 'refs' });
+  const draw = () => {
+    box.innerHTML = '';
+    const opts = lecturerOptions();
+    arr.forEach((id, i) => box.append(h('span', { class: 'tag' }, (opts.find(o => o.id === id) || { label: id }).label,
+      h('button', { type: 'button', 'aria-label': 'Remove', onclick: () => { arr.splice(i, 1); set(arr); draw(); } }, I('x', 12)))));
+    box.append(lecSelect('', v => { if (v && !arr.includes(v)) { arr.push(v); set(arr); } draw(); }, arr));
+  };
+  draw();
+  return box;
+}
+function videoField(val, set) {
+  const inp = h('input', { type: 'text', placeholder: 'YouTube / Vimeo link, or upload a short MP4', value: val || '' });
+  const pv = h('div', { class: 'vpv' });
+  const paint = v => {
+    pv.innerHTML = '';
+    if (!v) { pv.append(I('youtube', 26)); return; }
+    const yt = v.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
+    if (yt) pv.append(h('img', { src: `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg`, alt: '' }));
+    else if (/vimeo\.com/.test(v)) pv.append(I('youtube', 26), h('span', { class: 'hint' }, 'Vimeo'));
+    else pv.append(h('video', { src: v, muted: true, playsinline: true, preload: 'metadata' }));
+  };
+  const choose = v => { inp.value = v; set(v); paint(v); };
+  inp.oninput = () => { set(inp.value.trim()); paint(inp.value.trim()); };
+  const file = h('input', { type: 'file', accept: 'video/mp4,video/webm', style: 'display:none', onchange: async e => {
+    const f = e.target.files[0]; if (!f) return; e.target.value = '';
+    if (f.size > 4 * 1024 * 1024) return toast('Video is over 4 MB. Upload it to YouTube and paste the link instead.', false);
+    try { toast('Uploading video...'); const r = await api('/api/media', { method: 'POST', body: f, headers: { 'Content-Type': f.type, 'X-Filename': encodeURIComponent(f.name).slice(0, 180) } }); choose(r.url); toast('Video uploaded'); } catch (err) { toast(err.message, false); }
+  } });
+  paint(val);
+  return h('div', { class: 'imgf' }, pv, h('div', { class: 'ctl' }, inp, h('div', { class: 'row' },
+    h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => file.click() }, I('upload', 16), 'Upload MP4 (max 4 MB)'),
+    h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => pickMedia(choose, 'video') }, I('image', 16), 'Library'),
+    h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => choose('') }, I('x', 16), 'Remove'), file)));
+}
+
 // ---------- field renderers ----------
 let onDirty = () => {};
 function field(obj, def) {
@@ -188,6 +255,10 @@ function field(obj, def) {
   const label = def.label ? h('label', {}, def.label) : null;
   const hint = def.hint ? h('div', { class: 'hint' }, def.hint) : null;
   switch (def.t) {
+    case 'bool': return wrap(label, boolField(val, set, def), hint);
+    case 'ref': return wrap(label, refField(val, set), hint);
+    case 'refs': return wrap(label, refsField(Array.isArray(val) ? val : (obj[def.k] = []), set), hint);
+    case 'video': return wrap(label, videoField(val, set), hint);
     case 'textarea': return wrap(label, h('textarea', { rows: def.rows || 4, value: val ?? '', oninput: e => set(e.target.value) }), hint);
     case 'number': return wrap(label, h('input', { type: 'number', value: val ?? '', oninput: e => set(e.target.value === '' ? '' : +e.target.value) }), hint);
     case 'date': return wrap(label, h('input', { type: 'date', value: val ?? '', oninput: e => set(e.target.value) }), hint);
@@ -436,14 +507,17 @@ async function uploadImage(file) {
   if (blob.size > 4 * 1024 * 1024) throw new Error('Image is larger than 4 MB after compression');
   return api('/api/media', { method: 'POST', body: blob, headers: { 'Content-Type': type, 'X-Filename': encodeURIComponent(file.name).slice(0, 180) } });
 }
-async function pickMedia(choose) {
+const mediaThumb = m => /^video\//.test(m.type || '') ? h('video', { src: m.url, muted: true, preload: 'metadata', playsinline: true }) : h('img', { src: m.url, alt: '', loading: 'lazy' });
+async function pickMedia(choose, kind = 'image') {
   const body = h('div', {}, h('div', { class: 'mgrid' }, skTiles(8)));
   const close = modal('Media library', body);
   try {
     const items = await api('/api/media');
     const assets = ['/assets/banner-1.svg', '/assets/banner-2.svg', '/assets/banner-3.svg', '/assets/banner-page.svg'].map(url => ({ url, name: url.split('/').pop() }));
     body.innerHTML = '';
-    body.append(h('div', { class: 'mgrid' }, [...items, ...assets].map(m => h('div', { class: 'mtile pick', onclick: () => { choose(m.url); close(); } }, h('img', { src: m.url, alt: '', loading: 'lazy' }), h('div', { class: 'cap' }, h('span', {}, decodeURIComponent(m.name || '')))))));
+    const list = kind === 'video' ? items.filter(m => /^video\//.test(m.type)) : [...items.filter(m => !/^video\//.test(m.type || '')), ...assets];
+    if (!list.length) body.append(h('div', { class: 'hint' }, kind === 'video' ? 'No uploaded videos yet.' : 'No images yet.'));
+    body.append(h('div', { class: 'mgrid' }, list.map(m => h('div', { class: 'mtile pick', onclick: () => { choose(m.url); close(); } }, mediaThumb(m), h('div', { class: 'cap' }, h('span', {}, decodeURIComponent(m.name || '')))))));
   } catch (e) { body.textContent = e.message; }
 }
 function modal(title, content, footer) {
@@ -469,7 +543,7 @@ function renderDashboard(c) {
     h('div', { class: 'dash' },
       tile('hero', 'Home banner slides', 'image', (CONTENT.hero.slides || []).length), tile('studyPlan', 'Courses in study plan', 'calendar', courses),
       tile('lecturers', 'Lecturers', 'users', n('lecturers')), tile('achievements', 'Achievements', 'trophy', n('achievements')),
-      tile('projects', 'Projects', 'folder', n('projects')), tile('news', 'News posts', 'newspaper', n('news'))),
+      tile('projects', 'Projects', 'folder', n('projects')), tile('outstanding', 'Outstanding students', 'award', n('outstanding')), tile('news', 'News posts', 'newspaper', n('news'))),
     h('div', { class: 'box', style: 'margin-top:20px' }, h('h2', {}, 'Tips'), h('ul', { class: 'hint', style: 'margin:10px 0 0;padding-left:18px;line-height:1.9' },
       h('li', {}, 'Images are compressed in your browser before upload and stored in the database.'),
       h('li', {}, 'Emoji are removed automatically when you save. Pick icons from the icon list instead.'),
@@ -478,8 +552,8 @@ function renderDashboard(c) {
 }
 async function renderMedia(c) {
   const grid = h('div', { class: 'mgrid' }, skTiles(8));
-  const file = h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: async e => {
-    for (const f of e.target.files) { try { await uploadImage(f); } catch (err) { toast(f.name + ': ' + err.message, false); } }
+  const file = h('input', { type: 'file', accept: 'image/*,video/mp4,video/webm', multiple: true, style: 'display:none', onchange: async e => {
+    for (const f of e.target.files) { try { if (/^video\//.test(f.type)) { if (f.size > 4194304) throw new Error('video over 4 MB'); await api('/api/media', { method: 'POST', body: f, headers: { 'Content-Type': f.type, 'X-Filename': encodeURIComponent(f.name).slice(0, 180) } }); } else await uploadImage(f); } catch (err) { toast(f.name + ': ' + err.message, false); } }
     toast('Upload finished'); e.target.value = ''; load();
   } });
   c.append(h('div', { class: 'box' }, h('h2', {}, 'Uploaded images'), h('p', { class: 'hint' }, 'All images uploaded from the admin panel. Deleting an image breaks any page that still uses it.'),
@@ -489,7 +563,7 @@ async function renderMedia(c) {
       const items = await api('/api/media');
       grid.innerHTML = '';
       if (!items.length) grid.append(h('div', { class: 'hint' }, 'No uploads yet.'));
-      items.forEach(m => grid.append(h('div', { class: 'mtile' }, h('img', { src: m.url, alt: '', loading: 'lazy' }), h('div', { class: 'cap' },
+      items.forEach(m => grid.append(h('div', { class: 'mtile' }, mediaThumb(m), h('div', { class: 'cap' },
         h('span', { title: decodeURIComponent(m.name || '') }, decodeURIComponent(m.name || '') || 'image'),
         h('span', { style: 'display:flex' },
           h('button', { class: 'ibtn', title: 'Copy URL', onclick: () => { navigator.clipboard.writeText(m.url); toast('URL copied'); } }, I('link', 15)),
@@ -565,7 +639,7 @@ function renderShell() {
   const sec = byKey(CUR);
   const groups = [...new Set(SECTIONS.map(s => s.group))];
   const side = h('aside', { class: 'side', id: 'side', 'data-lenis-prevent': true },
-    h('div', { class: 'side-h' }, h('div', { class: 'mark', html: icon('radio', 24) }), h('div', {}, h('b', {}, 'DCE Admin'), h('span', {}, CONTENT.site.name))),
+    h('div', { class: 'side-h' }, logoMark(CONTENT.site.logo, 24), h('div', {}, h('b', {}, 'DCE Admin'), h('span', {}, CONTENT.site.name))),
     h('nav', {}, groups.map(g => [h('div', { class: 'grp' }, g), SECTIONS.filter(s => s.group === g).map(s => h('a', { href: '#' + s.key, class: s.key === CUR ? 'on' : '' }, I(s.icon, 18), s.label))])),
     h('div', { class: 'side-f' },
       h('a', { href: '/', target: '_blank', rel: 'noopener' }, I('eye', 18), 'View website'),
@@ -607,7 +681,14 @@ function renderSection() {
 }
 
 // ---------- login / boot ----------
+function logoMark(logo, size) {
+  if (logo) { setFavicon(logo); return h('div', { class: 'logo-img' }, h('img', { src: logo, alt: 'Logo' })); }
+  return h('div', { class: 'mark', html: icon('radio', size) });
+}
+function setFavicon(u) { const f = document.querySelector('link[rel=icon]'); if (f && u) { f.href = u; f.removeAttribute('type'); } }
 function renderLogin(msg = '') {
+  const loginLogo = h('div', {}, logoMark('', 26));
+  fetch('/api/content').then(r => r.json()).then(c => { if (c.site && c.site.logo) loginLogo.replaceChildren(logoMark(c.site.logo)); }).catch(() => {});
   const err = h('div', { class: 'err' }, msg);
   const u = h('input', { type: 'text', autocomplete: 'username', required: true });
   const p = h('input', { type: 'password', autocomplete: 'current-password', required: true });
@@ -617,7 +698,7 @@ function renderLogin(msg = '') {
     e.preventDefault(); b.disabled = true; err.textContent = '';
     try { const r = await api('/api/login', { method: 'POST', body: JSON.stringify({ username: u.value, password: p.value }) }); USER = r.username; await loadContent(); }
     catch (x) { err.textContent = x.message; b.disabled = false; }
-  } }, h('div', { class: 'mark', html: icon('radio', 26) }), h('h1', {}, 'Admin Panel'), h('p', {}, 'Digital and Communication Engineering website'),
+  } }, loginLogo, h('h1', {}, 'Admin Panel'), h('p', {}, 'Digital and Communication Engineering website'),
     h('div', { class: 'f' }, h('label', {}, 'Username'), u), h('div', { class: 'f', style: 'margin-top:14px' }, h('label', {}, 'Password'), p), b, err,
     h('a', { href: '/', class: 'hint', style: 'display:inline-flex;gap:6px;align-items:center;margin-top:16px' }, I('arrow-left', 14), 'Back to website'))));
   u.focus();

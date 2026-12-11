@@ -23,13 +23,38 @@
     "footerAbout": "The DCE program at the School of Applied Digital Technology, Mae Fah Luang University, prepares engineers for IoT, networks, communications and cybersecurity.",
     "copyright": "School of Applied Digital Technology, Mae Fah Luang University. All rights reserved.",
     "nav": [
-      { "label": "Home", "href": "/" },
-      { "label": "Study Plan", "href": "/study-plan" },
-      { "label": "Lecturers", "href": "/lecturers" },
-      { "label": "Achievements", "href": "/achievements" },
-      { "label": "Projects", "href": "/projects" },
-      { "label": "News", "href": "/news" },
-      { "label": "Contact", "href": "/contact" }
+      {
+        "label": "Home",
+        "href": "/"
+      },
+      {
+        "label": "Study Plan",
+        "href": "/study-plan"
+      },
+      {
+        "label": "Lecturers",
+        "href": "/lecturers"
+      },
+      {
+        "label": "Achievements",
+        "href": "/achievements"
+      },
+      {
+        "label": "Students",
+        "href": "/students"
+      },
+      {
+        "label": "Projects",
+        "href": "/projects"
+      },
+      {
+        "label": "News",
+        "href": "/news"
+      },
+      {
+        "label": "Contact",
+        "href": "/contact"
+      }
     ]
   },
   "hero": {
@@ -68,12 +93,48 @@
     ]
   },
   "pageBanners": {
-    "studyPlan": { "image": "/assets/banner-page.svg", "eyebrow": "Curriculum", "title": "Study Plan", "subtitle": "Courses by year and semester for the Bachelor of Engineering in Digital and Communication Engineering." },
-    "lecturers": { "image": "/assets/banner-page.svg", "eyebrow": "Faculty", "title": "Lecturers", "subtitle": "Our lecturers, their areas of expertise and their published work." },
-    "achievements": { "image": "/assets/banner-page.svg", "eyebrow": "DCE Students", "title": "Student Achievements", "subtitle": "Awards, competitions and recognition earned by DCE students." },
-    "projects": { "image": "/assets/banner-page.svg", "eyebrow": "Showcase", "title": "Project Showcase", "subtitle": "Senior projects, research and builds from DCE students." },
-    "news": { "image": "/assets/banner-page.svg", "eyebrow": "Updates", "title": "News & Announcements", "subtitle": "The latest from the DCE program." },
-    "contact": { "image": "/assets/banner-page.svg", "eyebrow": "Get in touch", "title": "Contact Us", "subtitle": "Questions about admission or the program? We are happy to help." }
+    "studyPlan": {
+      "image": "/assets/banner-page.svg",
+      "eyebrow": "Curriculum",
+      "title": "Study Plan",
+      "subtitle": "Courses by year and semester for the Bachelor of Engineering in Digital and Communication Engineering."
+    },
+    "lecturers": {
+      "image": "/assets/banner-page.svg",
+      "eyebrow": "Faculty",
+      "title": "Lecturers",
+      "subtitle": "Our lecturers, their areas of expertise and their published work."
+    },
+    "achievements": {
+      "image": "/assets/banner-page.svg",
+      "eyebrow": "DCE Students",
+      "title": "Student Achievements",
+      "subtitle": "Awards, competitions and recognition earned by DCE students."
+    },
+    "projects": {
+      "image": "/assets/banner-page.svg",
+      "eyebrow": "Showcase",
+      "title": "Project Showcase",
+      "subtitle": "Senior projects, research and builds from DCE students."
+    },
+    "news": {
+      "image": "/assets/banner-page.svg",
+      "eyebrow": "Updates",
+      "title": "News & Announcements",
+      "subtitle": "The latest from the DCE program."
+    },
+    "contact": {
+      "image": "/assets/banner-page.svg",
+      "eyebrow": "Get in touch",
+      "title": "Contact Us",
+      "subtitle": "Questions about admission or the program? We are happy to help."
+    },
+    "outstanding": {
+      "image": "/assets/banner-page.svg",
+      "eyebrow": "Hall of fame",
+      "title": "Outstanding Students",
+      "subtitle": "DCE students recognised for excellence in competitions, research and leadership."
+    }
   },
   "overview": {
     "eyebrow": "About the program",
@@ -81,22 +142,60 @@
     "body": "Knowledge in digital engineering and communications is essential to industrial operations under rapid IT change, covering IoT, information processing, information security and cybersecurity.\n\nThe program produces graduates with pragmatic, internationally competitive skills who can design, build, maintain and extend modern digital systems. The focus is on integrating multiple technologies to support modern information services with professional ethics.",
     "image": "/assets/banner-2.svg",
     "facts": [
-      { "label": "Degree", "value": "B.Eng." },
-      { "label": "Duration", "value": "4 years" },
-      { "label": "Credits", "value": "132" },
-      { "label": "Tuition / semester", "value": "28,000 THB" }
-    ]
+      {
+        "label": "Degree",
+        "value": "B.Eng."
+      },
+      {
+        "label": "Duration",
+        "value": "4 years"
+      },
+      {
+        "label": "Credits",
+        "value": "132"
+      },
+      {
+        "label": "Tuition / semester",
+        "value": "28,000 THB"
+      }
+    ],
+    "video": "",
+    "videoAutoplay": true
   },
   "highlights": {
     "eyebrow": "Why DCE",
     "title": "Program highlights",
     "items": [
-      { "icon": "cpu", "title": "IoT and embedded systems", "text": "Integrates IoT, cybersecurity and information security in one program." },
-      { "icon": "shield", "title": "Security built in", "text": "Covers information processing, data communications and network security." },
-      { "icon": "zap", "title": "Pragmatic by design", "text": "Graduates are genuinely capable and internationally competitive." },
-      { "icon": "scale", "title": "Professional ethics", "text": "Professional ethics are embedded throughout the curriculum." },
-      { "icon": "refresh", "title": "Updated curriculum", "text": "Updated 2022 curriculum aligned with industry needs." },
-      { "icon": "network", "title": "Systems integration", "text": "Learn to combine multiple technologies into working information services." }
+      {
+        "icon": "cpu",
+        "title": "IoT and embedded systems",
+        "text": "Integrates IoT, cybersecurity and information security in one program."
+      },
+      {
+        "icon": "shield",
+        "title": "Security built in",
+        "text": "Covers information processing, data communications and network security."
+      },
+      {
+        "icon": "zap",
+        "title": "Pragmatic by design",
+        "text": "Graduates are genuinely capable and internationally competitive."
+      },
+      {
+        "icon": "scale",
+        "title": "Professional ethics",
+        "text": "Professional ethics are embedded throughout the curriculum."
+      },
+      {
+        "icon": "refresh",
+        "title": "Updated curriculum",
+        "text": "Updated 2022 curriculum aligned with industry needs."
+      },
+      {
+        "icon": "network",
+        "title": "Systems integration",
+        "text": "Learn to combine multiple technologies into working information services."
+      }
     ]
   },
   "careers": {
@@ -104,12 +203,36 @@
     "title": "Where graduates go",
     "subtitle": "Graduates are prepared for the following roles and more.",
     "items": [
-      { "icon": "radio", "title": "Information & Communications Systems Engineer", "titleTh": "วิศวกรระบบสารสนเทศและการสื่อสาร" },
-      { "icon": "server", "title": "Digital Technology Systems Engineer", "titleTh": "วิศวกรระบบเทคโนโลยีดิจิทัล" },
-      { "icon": "cpu", "title": "Electronics & IoT Engineer", "titleTh": "วิศวกรอิเล็คทรอนิกส์และไอโอที" },
-      { "icon": "shield", "title": "Cybersecurity Engineer", "titleTh": "วิศวกรระบบความปลอดภัยไซเบอร์" },
-      { "icon": "network", "title": "Network Infrastructure Engineer", "titleTh": "วิศวกรโครงสร้างพื้นฐานเครือข่าย" },
-      { "icon": "briefcase", "title": "Digital Systems Consultant", "titleTh": "ที่ปรึกษาระบบดิจิทัล" }
+      {
+        "icon": "radio",
+        "title": "Information & Communications Systems Engineer",
+        "titleTh": "วิศวกรระบบสารสนเทศและการสื่อสาร"
+      },
+      {
+        "icon": "server",
+        "title": "Digital Technology Systems Engineer",
+        "titleTh": "วิศวกรระบบเทคโนโลยีดิจิทัล"
+      },
+      {
+        "icon": "cpu",
+        "title": "Electronics & IoT Engineer",
+        "titleTh": "วิศวกรอิเล็คทรอนิกส์และไอโอที"
+      },
+      {
+        "icon": "shield",
+        "title": "Cybersecurity Engineer",
+        "titleTh": "วิศวกรระบบความปลอดภัยไซเบอร์"
+      },
+      {
+        "icon": "network",
+        "title": "Network Infrastructure Engineer",
+        "titleTh": "วิศวกรโครงสร้างพื้นฐานเครือข่าย"
+      },
+      {
+        "icon": "briefcase",
+        "title": "Digital Systems Consultant",
+        "titleTh": "ที่ปรึกษาระบบดิจิทัล"
+      }
     ]
   },
   "curriculum": {
@@ -117,11 +240,26 @@
     "title": "132 credits in total",
     "note": "Tuition is 28,000 THB per semester (224,000 THB in total).",
     "items": [
-      { "label": "General Education", "credits": 30 },
-      { "label": "Core Professional Foundation", "credits": 30 },
-      { "label": "Compulsory Major", "credits": 54 },
-      { "label": "Elective Major", "credits": 6 },
-      { "label": "Free Electives", "credits": 6 }
+      {
+        "label": "General Education",
+        "credits": 30
+      },
+      {
+        "label": "Core Professional Foundation",
+        "credits": 30
+      },
+      {
+        "label": "Compulsory Major",
+        "credits": 54
+      },
+      {
+        "label": "Elective Major",
+        "credits": 6
+      },
+      {
+        "label": "Free Electives",
+        "credits": 6
+      }
     ]
   },
   "facilities": {
@@ -129,9 +267,21 @@
     "title": "Labs and facilities",
     "subtitle": "Hands-on spaces where students test and build. Edit these in the admin panel to match the actual labs.",
     "items": [
-      { "image": "/assets/banner-1.svg", "title": "Networking & Communications Lab", "text": "Routing, switching and wireless equipment for hands-on network labs." },
-      { "image": "/assets/banner-2.svg", "title": "IoT & Embedded Systems Lab", "text": "Microcontrollers, sensors and prototyping tools for connected devices." },
-      { "image": "/assets/banner-3.svg", "title": "Computer & Security Lab", "text": "Workstations for programming, simulation and cybersecurity practice." }
+      {
+        "image": "/assets/banner-1.svg",
+        "title": "Networking & Communications Lab",
+        "text": "Routing, switching and wireless equipment for hands-on network labs."
+      },
+      {
+        "image": "/assets/banner-2.svg",
+        "title": "IoT & Embedded Systems Lab",
+        "text": "Microcontrollers, sensors and prototyping tools for connected devices."
+      },
+      {
+        "image": "/assets/banner-3.svg",
+        "title": "Computer & Security Lab",
+        "text": "Workstations for programming, simulation and cybersecurity practice."
+      }
     ]
   },
   "admission": {
@@ -139,9 +289,18 @@
     "title": "How to apply",
     "body": "Admission is managed centrally by Mae Fah Luang University. Check the official program page for entry requirements and current rounds.",
     "steps": [
-      { "title": "Check requirements", "text": "Read the entry requirements on the official program page." },
-      { "title": "Apply online", "text": "Submit your application through MFU Admissions during an open round." },
-      { "title": "Follow the results", "text": "Watch for interview and result announcements from the university." }
+      {
+        "title": "Check requirements",
+        "text": "Read the entry requirements on the official program page."
+      },
+      {
+        "title": "Apply online",
+        "text": "Submit your application through MFU Admissions during an open round."
+      },
+      {
+        "title": "Follow the results",
+        "text": "Watch for interview and result announcements from the university."
+      }
     ],
     "ctaLabel": "Go to MFU Admissions",
     "ctaLink": "https://admission.mfu.ac.th/"
@@ -150,10 +309,22 @@
     "eyebrow": "FAQ",
     "title": "Frequently asked questions",
     "items": [
-      { "q": "How long is the program?", "a": "The Bachelor of Engineering in Digital and Communication Engineering is a 4-year program with 132 credits." },
-      { "q": "How much is the tuition?", "a": "Tuition is 28,000 THB per semester, about 224,000 THB for the whole program." },
-      { "q": "What jobs can graduates do?", "a": "Graduates work as communications systems engineers, IoT engineers, network infrastructure engineers, cybersecurity engineers, digital systems consultants and more." },
-      { "q": "Where do I apply?", "a": "Applications go through MFU Admissions at admission.mfu.ac.th." }
+      {
+        "q": "How long is the program?",
+        "a": "The Bachelor of Engineering in Digital and Communication Engineering is a 4-year program with 132 credits."
+      },
+      {
+        "q": "How much is the tuition?",
+        "a": "Tuition is 28,000 THB per semester, about 224,000 THB for the whole program."
+      },
+      {
+        "q": "What jobs can graduates do?",
+        "a": "Graduates work as communications systems engineers, IoT engineers, network infrastructure engineers, cybersecurity engineers, digital systems consultants and more."
+      },
+      {
+        "q": "Where do I apply?",
+        "a": "Applications go through MFU Admissions at admission.mfu.ac.th."
+      }
     ]
   },
   "studyPlan": {
@@ -166,20 +337,95 @@
           {
             "name": "First Semester",
             "courses": [
-              { "code": "10061001", "name": "English for Communication 1", "credit": "3 (3-0-6)", "link": "https://reg.mfu.ac.th/course-infomation/1705230781?courseCode=10061001", "note": "E2 : 1006134 English for Communication 1   3 (3-0-6)" },
-              { "code": "11011001", "name": "Sciences and Mathematics All Around", "credit": "3 (3-0-6)", "link": "https://reg.mfu.ac.th/course-infomation/1705230827?courseCode=11011001", "note": "E2 : 1101105 Sciences and Mathematics All Around   3 (3-0-6)\nor\nE1 : 1101100 Science for Life   3 (3-0-6) and\nE1 : 1106100 Mathematics for Life   3 (3-0-6)" },
-              { "code": "13011001", "name": "Artificial Intelligence Essentials for Work and Everyday Learning", "credit": "3 (2-2-5)", "link": "https://reg.mfu.ac.th/course-infomation/1705230822?courseCode=13011001", "note": "" },
-              { "code": "1306103", "name": "Multimedia Technology", "credit": "3 (2-2-5)", "link": "https://reg.mfu.ac.th/course-infomation/1705219739?courseCode=1306103", "note": "E2 : 1301384 Multimedia Technology   3 (2-2-5)" },
-              { "code": "1501116", "name": "Computer Programming", "credit": "3 (2-2-5)", "link": "https://reg.mfu.ac.th/course-infomation/1705224924?courseCode=1501116", "note": "E2 : 15011001 Computer Programming   3 (2-2-5)" },
-              { "code": "23021001", "name": "ASEAN Studies", "credit": "3 (3-0-6)", "link": "https://reg.mfu.ac.th/course-infomation/1705230815?courseCode=23021001", "note": "E2 : 2302101 ASEAN Studies   3 (3-0-6)\nor\nE2 : 1001306 ASEAN Studies   3 (3-0-6)" }
+              {
+                "code": "10061001",
+                "name": "English for Communication 1",
+                "credit": "3 (3-0-6)",
+                "link": "https://reg.mfu.ac.th/course-infomation/1705230781?courseCode=10061001",
+                "note": "E2 : 1006134 English for Communication 1   3 (3-0-6)"
+              },
+              {
+                "code": "11011001",
+                "name": "Sciences and Mathematics All Around",
+                "credit": "3 (3-0-6)",
+                "link": "https://reg.mfu.ac.th/course-infomation/1705230827?courseCode=11011001",
+                "note": "E2 : 1101105 Sciences and Mathematics All Around   3 (3-0-6)\nor\nE1 : 1101100 Science for Life   3 (3-0-6) and\nE1 : 1106100 Mathematics for Life   3 (3-0-6)"
+              },
+              {
+                "code": "13011001",
+                "name": "Artificial Intelligence Essentials for Work and Everyday Learning",
+                "credit": "3 (2-2-5)",
+                "link": "https://reg.mfu.ac.th/course-infomation/1705230822?courseCode=13011001",
+                "note": ""
+              },
+              {
+                "code": "1306103",
+                "name": "Multimedia Technology",
+                "credit": "3 (2-2-5)",
+                "link": "https://reg.mfu.ac.th/course-infomation/1705219739?courseCode=1306103",
+                "note": "E2 : 1301384 Multimedia Technology   3 (2-2-5)"
+              },
+              {
+                "code": "1501116",
+                "name": "Computer Programming",
+                "credit": "3 (2-2-5)",
+                "link": "https://reg.mfu.ac.th/course-infomation/1705224924?courseCode=1501116",
+                "note": "E2 : 15011001 Computer Programming   3 (2-2-5)"
+              },
+              {
+                "code": "23021001",
+                "name": "ASEAN Studies",
+                "credit": "3 (3-0-6)",
+                "link": "https://reg.mfu.ac.th/course-infomation/1705230815?courseCode=23021001",
+                "note": "E2 : 2302101 ASEAN Studies   3 (3-0-6)\nor\nE2 : 1001306 ASEAN Studies   3 (3-0-6)"
+              }
             ]
           },
-          { "name": "Second Semester", "courses": [] }
+          {
+            "name": "Second Semester",
+            "courses": []
+          }
         ]
       },
-      { "year": "Year 2", "semesters": [ { "name": "First Semester", "courses": [] }, { "name": "Second Semester", "courses": [] } ] },
-      { "year": "Year 3", "semesters": [ { "name": "First Semester", "courses": [] }, { "name": "Second Semester", "courses": [] } ] },
-      { "year": "Year 4", "semesters": [ { "name": "First Semester", "courses": [] }, { "name": "Second Semester", "courses": [] } ] }
+      {
+        "year": "Year 2",
+        "semesters": [
+          {
+            "name": "First Semester",
+            "courses": []
+          },
+          {
+            "name": "Second Semester",
+            "courses": []
+          }
+        ]
+      },
+      {
+        "year": "Year 3",
+        "semesters": [
+          {
+            "name": "First Semester",
+            "courses": []
+          },
+          {
+            "name": "Second Semester",
+            "courses": []
+          }
+        ]
+      },
+      {
+        "year": "Year 4",
+        "semesters": [
+          {
+            "name": "First Semester",
+            "courses": []
+          },
+          {
+            "name": "Second Semester",
+            "courses": []
+          }
+        ]
+      }
     ]
   },
   "lecturers": {
@@ -193,10 +439,20 @@
         "email": "lecturer@mfu.ac.th",
         "office": "",
         "bio": "This is a placeholder profile. Open the admin panel, go to Lecturers, and replace it with a real profile.",
-        "specializations": ["Internet of Things", "Wireless Communication", "Network Security"],
+        "specializations": [
+          "Internet of Things",
+          "Wireless Communication",
+          "Network Security"
+        ],
         "publications": [
-          { "title": "Example publication title (replace)", "link": "https://scholar.google.com/", "year": "2025" }
-        ]
+          {
+            "title": "Example publication title (replace)",
+            "link": "https://scholar.google.com/",
+            "year": "2025"
+          }
+        ],
+        "dce": true,
+        "department": "Digital and Communication Engineering"
       }
     ]
   },
@@ -216,6 +472,25 @@
       }
     ]
   },
+  "outstanding": {
+    "eyebrow": "Hall of fame",
+    "title": "Outstanding students",
+    "subtitle": "Students who represent the best of DCE.",
+    "frame": "",
+    "items": [
+      {
+        "id": "sample-student",
+        "photo": "",
+        "name": "Sample Student (replace in admin)",
+        "studentId": "6531501001",
+        "cohort": "DCE 2022",
+        "award": "Grand Prize",
+        "achievement": "Name of competition or honour",
+        "description": "A placeholder entry that shows the layout. Replace it with a real outstanding student in the admin panel.",
+        "link": ""
+      }
+    ]
+  },
   "projects": {
     "items": [
       {
@@ -224,12 +499,38 @@
         "title": "Sample project (replace in admin)",
         "year": "2026",
         "category": "IoT",
-        "team": "Student A, Student B",
-        "advisor": "Advisor name",
         "summary": "A placeholder project card that shows the layout.",
         "description": "Describe the problem, what the team built, the technologies used and the results. Replace this entry in the admin panel.",
-        "tags": ["IoT", "Embedded", "Cloud"],
-        "links": [ { "label": "Source code", "url": "https://github.com/" } ]
+        "tags": [
+          "IoT",
+          "Embedded",
+          "Cloud"
+        ],
+        "students": [
+          {
+            "name": "Student A",
+            "studentId": "6531501001",
+            "photo": ""
+          },
+          {
+            "name": "Student B",
+            "studentId": "6531501002",
+            "photo": ""
+          },
+          {
+            "name": "Student C",
+            "studentId": "6531501003",
+            "photo": ""
+          }
+        ],
+        "advisorId": "sample-lecturer",
+        "committeeIds": [],
+        "links": [
+          {
+            "label": "Source code",
+            "url": "https://github.com/"
+          }
+        ]
       }
     ]
   },

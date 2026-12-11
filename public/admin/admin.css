@@ -197,3 +197,16 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .cv-chk{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);cursor:pointer}
 .cv-chk input{accent-color:var(--accent);width:16px;height:16px}
 .cv-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+/* logo image (no box) */
+.logo-img{height:46px;display:flex;align-items:center;flex:none}
+.logo-img img{height:100%;width:auto;max-width:120px;object-fit:contain}
+.login .logo-img{height:72px}
+/* lecturer multi-select + video preview */
+.refs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px;border:1px solid var(--line-2);border-radius:10px;background:var(--field)}
+.refs select{flex:1;min-width:200px;border:0;background-color:transparent;padding:6px 30px 6px 6px}
+.vpv{width:150px;aspect-ratio:16/9;border-radius:10px;border:1px solid var(--line-2);background:var(--field);flex:none;display:grid;place-items:center;color:var(--dim);overflow:hidden}
+.vpv img,.vpv video{width:100%;height:100%;object-fit:cover}
+.mtile video{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#000}
+optgroup{background:var(--panel);color:var(--muted)}
+option{background:var(--panel);color:var(--text)}
