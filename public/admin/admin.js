@@ -207,7 +207,7 @@ const SECTIONS = [
     { k: 'profile', t: 'url', label: 'TikTok profile link', hint: 'Used for the Follow on TikTok button.' }, { k: 'homeCount', t: 'number', label: 'Videos on the home page', hint: '0 hides the home page section.' },
     { k: 'items', t: 'list', label: 'Videos', full: true, thumb: 'cover', hint: 'Newest first. Paste the TikTok video link and upload a cover image (a screenshot of the video works).', itemLabel: x => [x.date, String(x.caption || '').replace(/#\S+/g, '').trim().slice(0, 60) || x.url].filter(Boolean).join('  ·  '), newItem: () => ({ url: '', cover: '', caption: '', date: new Date().toISOString().slice(0, 10) }), fields: [
       { k: 'url', t: 'url', label: 'TikTok video link', full: true, hint: 'For example https://www.tiktok.com/@dce.adt.mfu/video/7714704859588545800' },
-      { k: 'cover', t: 'image', label: 'Cover image', full: true, crop: 3 / 4 }, { k: 'date', t: 'date', label: 'Date' }, { k: 'caption', t: 'textarea', label: 'Caption', full: true, rows: 3 } ] },
+      { k: 'cover', t: 'image', label: 'Cover image', full: true, crop: 9 / 16 }, { k: 'date', t: 'date', label: 'Date' }, { k: 'caption', t: 'textarea', label: 'Caption', full: true, rows: 3 } ] },
   ] },
   { key: 'news', label: 'News', icon: 'newspaper', group: 'Pages', view: '/news', idFrom: 'title', fields: [
     { k: 'items', t: 'list', label: 'News posts', full: true, thumb: 'image', itemLabel: x => `${x.date || ''}  ${x.title}`, newItem: () => ({ id: '', date: new Date().toISOString().slice(0, 10), image: '', images: [], title: 'New post', summary: '', body: '', link: '' }), fields: [

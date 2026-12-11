@@ -772,3 +772,6 @@ h1,h2,h3,.h2{overflow-wrap:break-word}
 .tt-open{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap;background:rgba(3,11,26,.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2);opacity:.85;transition:opacity .2s}
 .tt-open:hover{opacity:1}
 .tt.playing{padding-bottom:0}
+/* video cards: always full 9:16 so playing does not resize the row */
+.tt,.tt.playing{aspect-ratio:9/16;transition:none}
+.tt-btn{top:50%}
