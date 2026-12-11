@@ -368,6 +368,8 @@ function aboutMedia(o) {
   if (!v) return img(o.image, o.title);
   const yt = v.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
   if (yt) return `<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0&modestbranding=1" title="${esc(o.title)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+  const gd = v.match(/drive\.google\.com\/(?:file\/d\/|open\?(?:.*&)?id=|uc\?(?:.*&)?id=)([\w-]{20,})/);
+  if (gd) return `<iframe src="https://drive.google.com/file/d/${gd[1]}/preview" title="${esc(o.title)}" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>`;
   const vm = v.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (vm) return `<iframe src="https://player.vimeo.com/video/${vm[1]}" title="${esc(o.title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
   const auto = o.videoAutoplay !== false;

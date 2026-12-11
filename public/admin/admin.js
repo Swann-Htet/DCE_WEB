@@ -101,7 +101,7 @@ const SECTIONS = [
   { key: 'overview', label: 'About & Key Facts', icon: 'book', group: 'Home page', view: '/', fields: [
     { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'body', t: 'textarea', label: 'Text', full: true, rows: 7 },
     { k: 'image', t: 'image', label: 'Image', full: true, hint: 'Also used as the video poster.' },
-    { k: 'video', t: 'video', label: 'Video (optional, shown instead of the image)', full: true, hint: 'Paste a YouTube or Vimeo link (recommended), or upload a short MP4 up to 4 MB.' },
+    { k: 'video', t: 'video', label: 'Video (optional, shown instead of the image)', full: true, hint: 'Paste a YouTube, Vimeo or Google Drive link, or upload a short MP4 up to 4 MB. For Drive, set sharing to Anyone with the link.' },
     { k: 'videoAutoplay', t: 'bool', default: true, text: 'Play uploaded MP4 automatically, muted, on loop (otherwise show controls)', full: true },
     { k: 'facts', t: 'list', label: 'Key facts (strip under banner)', full: true, itemLabel: x => `${x.label}: ${x.value}`, newItem: () => ({ label: 'Label', value: 'Value' }), fields: [{ k: 'label', label: 'Label' }, { k: 'value', label: 'Value' }] },
   ] },
@@ -328,7 +328,7 @@ function membersField(obj, def) {
   return box;
 }
 function videoField(val, set) {
-  const inp = h('input', { type: 'text', placeholder: 'YouTube / Vimeo link, or upload a short MP4', value: val || '' });
+  const inp = h('input', { type: 'text', placeholder: 'YouTube, Vimeo or Google Drive link, or upload a short MP4', value: val || '' });
   const pv = h('div', { class: 'vpv' });
   const paint = v => {
     pv.innerHTML = '';
@@ -336,6 +336,7 @@ function videoField(val, set) {
     const yt = v.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
     if (yt) pv.append(h('img', { src: `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg`, alt: '' }));
     else if (/vimeo\.com/.test(v)) pv.append(I('youtube', 26), h('span', { class: 'hint' }, 'Vimeo'));
+    else if (/drive\.google\.com/.test(v)) pv.append(I('youtube', 26), h('span', { class: 'hint' }, 'Google Drive'));
     else pv.append(h('video', { src: v, muted: true, playsinline: true, preload: 'metadata' }));
   };
   const choose = v => { inp.value = v; set(v); paint(v); };
