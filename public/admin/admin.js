@@ -88,7 +88,8 @@ const SECTIONS = [
     { k: 'slides', t: 'list', label: 'Banner slides', full: true, open: true, thumb: 'image', itemLabel: x => x.title, newItem: () => ({ image: '/assets/banner-1.svg', eyebrow: '', title: 'New slide', subtitle: '', primaryLabel: '', primaryLink: '', secondaryLabel: '', secondaryLink: '' }), fields: [
       ...BANNER,
       { k: 'primaryLabel', label: 'Main button text' }, { k: 'primaryLink', label: 'Main button link' },
-      { k: 'secondaryLabel', label: 'Second button text' }, { k: 'secondaryLink', label: 'Second button link' } ] },
+      { k: 'secondaryLabel', label: 'Second button text' }, { k: 'secondaryLink', label: 'Second button link' },
+      { k: 'layers', t: 'canvas', label: 'Photos on this banner' } ] },
   ] },
   { key: 'overview', label: 'About & Key Facts', icon: 'book', group: 'Home page', view: '/', fields: [
     { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'body', t: 'textarea', label: 'Text', full: true, rows: 7 },
@@ -195,6 +196,7 @@ function field(obj, def) {
     case 'icon': return wrap(label, iconField(val, set), hint);
     case 'tags': return wrap(label, tagsField(Array.isArray(val) ? val : [], set), hint);
     case 'list': return h('div', { class: 'f full' }, listField(obj, def));
+    case 'canvas': return h('div', { class: 'f full' }, canvasField(obj, def));
     case 'group': return h('div', { class: 'f full' }, h('div', { class: 'item open' }, h('div', { class: 'item-b', style: 'display:block;border:0' }, h('div', { class: 'sublabel' }, def.box), fieldsGrid(obj[def.k] ||= {}, def.fields))));
     default: return wrap(label, h('input', { type: 'text', value: val ?? '', oninput: e => set(e.target.value) }), hint);
   }
@@ -281,6 +283,113 @@ function listField(obj, def) {
   return holder;
 }
 
+
+// ---------- hero canvas: drag / resize photos on a banner slide ----------
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const r1 = v => Math.round(v * 10) / 10;
+function canvasField(slide, def) {
+  if (!Array.isArray(slide[def.k])) slide[def.k] = [];
+  const L = slide[def.k];
+  let sel = -1;
+  const stage = h('div', { class: 'cv-stage', tabindex: 0, 'aria-label': 'Banner layout. Drag photos to move them.' });
+  const textPv = h('div', { class: 'cv-text' });
+  const facts = h('div', { class: 'cv-facts' }, [0, 1, 2, 3].map(() => h('span')));
+  const props = h('div', { class: 'cv-props' });
+  stage.append(textPv, facts);
+  const bg = () => { stage.style.backgroundImage = slide.image ? `url('${String(slide.image).replace(/'/g, '%27')}')` : ''; };
+  const drawText = () => { textPv.innerHTML = ''; textPv.append(h('div', { class: 'e' }, slide.eyebrow || ''), h('div', { class: 't' }, slide.title || ''), h('div', { class: 's' }, slide.subtitle || '')); };
+  const refresh = () => { bg(); drawText(); };
+
+  function draw() {
+    refresh();
+    stage.querySelectorAll('.cv-layer').forEach(n => n.remove());
+    L.forEach((l, i) => {
+      const el = h('div', { class: 'cv-layer' + (i === sel ? ' sel' : '') + (l.shadow ? ' shadow' : '') },
+        h('img', { src: l.image || '', alt: '', draggable: 'false' }), h('span', { class: 'cv-h', title: 'Drag to resize' }));
+      place(el, l, i);
+      el.addEventListener('pointerdown', e => startDrag(e, i, e.target.classList.contains('cv-h') ? 'resize' : 'move'));
+      stage.append(el);
+    });
+    drawProps();
+  }
+  function place(el, l, i) {
+    Object.assign(el.style, { left: l.x + '%', top: l.y + '%', width: l.w + '%', transform: `rotate(${l.rotate || 0}deg)`, opacity: l.opacity ?? 1, zIndex: 10 + i });
+    el.querySelector('img').style.borderRadius = (l.radius || 0) * 0.5 + 'px';
+  }
+  function select(i) { sel = i; stage.querySelectorAll('.cv-layer').forEach((n, k) => n.classList.toggle('sel', k === i)); drawProps(); }
+  function startDrag(e, i, mode) {
+    e.preventDefault(); e.stopPropagation(); stage.focus({ preventScroll: true });
+    if (sel !== i) select(i);
+    const l = L[i], el = e.currentTarget, r = stage.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, o = { x: l.x, y: l.y, w: l.w };
+    el.setPointerCapture(e.pointerId); el.classList.add('drag');
+    const mv = ev => {
+      const dx = (ev.clientX - sx) / r.width * 100, dy = (ev.clientY - sy) / r.height * 100;
+      if (mode === 'move') { l.x = r1(clamp(o.x + dx, -40, 130)); l.y = r1(clamp(o.y + dy, -40, 130)); }
+      else l.w = r1(clamp(o.w + dx, 3, 100));
+      place(el, l, i); syncProps();
+    };
+    const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.classList.remove('drag'); onDirty(); };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  }
+  stage.addEventListener('pointerdown', e => { if (e.target === stage || !e.target.closest('.cv-layer')) select(-1); });
+  stage.addEventListener('pointerenter', refresh);
+  stage.addEventListener('keydown', e => {
+    if (sel < 0) return;
+    const l = L[sel], s = e.shiftKey ? 2 : 0.5, k = e.key;
+    if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); L.splice(sel, 1); sel = -1; onDirty(); draw(); return; }
+    const d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[k];
+    if (!d) return;
+    e.preventDefault(); l.x = r1(l.x + d[0]); l.y = r1(l.y + d[1]); place(stage.querySelectorAll('.cv-layer')[sel], l, sel); syncProps(); onDirty();
+  });
+
+  let inputs = {};
+  function syncProps() { for (const k in inputs) if (document.activeElement !== inputs[k].el) inputs[k].set(); }
+  function drawProps() {
+    props.innerHTML = ''; inputs = {};
+    if (sel < 0 || !L[sel]) { props.append(h('div', { class: 'hint' }, L.length ? 'Click a photo to select it. Drag to move, drag the corner handle to resize, arrow keys to nudge (Shift for bigger steps), Delete to remove.' : 'No photos on this banner yet. Add student photos (transparent PNG cut-outs look best).')); return; }
+    const l = L[sel];
+    const upd = () => { place(stage.querySelectorAll('.cv-layer')[sel], l, sel); stage.querySelectorAll('.cv-layer')[sel].classList.toggle('shadow', !!l.shadow); onDirty(); };
+    const num = (k, label, min, max, step, suffix = '') => {
+      const range = h('input', { type: 'range', min, max, step, value: l[k] ?? 0 });
+      const box = h('input', { type: 'number', min, max, step, value: l[k] ?? 0 });
+      const on = v => { l[k] = r1(+v); range.value = l[k]; box.value = l[k]; upd(); };
+      range.oninput = () => on(range.value); box.oninput = () => box.value !== '' && on(box.value);
+      inputs[k] = { el: box, set: () => { range.value = l[k] ?? 0; box.value = l[k] ?? 0; } };
+      return h('div', { class: 'f cv-num' }, h('label', {}, label + suffix), h('div', { class: 'cv-row' }, range, box));
+    };
+    const chk = (k, label) => h('label', { class: 'cv-chk' }, h('input', { type: 'checkbox', checked: !!(k === 'hideMobile' ? l[k] !== false : l[k]), onchange: e => { l[k] = e.target.checked; upd(); } }), label);
+    const act = (ic, label, fn, cls = 'btn-g') => h('button', { type: 'button', class: 'btn btn-sm ' + cls, onclick: fn }, I(ic, 15), label);
+    props.append(
+      h('div', { class: 'fields' },
+        field(l, { k: 'image', t: 'image', label: 'Photo', full: true, square: true }),
+        num('x', 'Left', -40, 130, 0.5, ' (%)'), num('y', 'Top', -40, 130, 0.5, ' (%)'), num('w', 'Width', 3, 100, 0.5, ' (%)'),
+        num('rotate', 'Rotate', -45, 45, 1, ' (deg)'), num('radius', 'Corner radius', 0, 400, 2, ' (px)'), num('opacity', 'Opacity', 0.1, 1, 0.05)),
+      h('div', { class: 'cv-chks' }, chk('shadow', 'Drop shadow'), chk('float', 'Float animation'), chk('hideMobile', 'Hide on phones')),
+      h('div', { class: 'cv-acts' },
+        act('chevron-up', 'Bring forward', () => { if (sel < L.length - 1) { [L[sel], L[sel + 1]] = [L[sel + 1], L[sel]]; sel++; onDirty(); draw(); } }),
+        act('chevron-down', 'Send back', () => { if (sel > 0) { [L[sel], L[sel - 1]] = [L[sel - 1], L[sel]]; sel--; onDirty(); draw(); } }),
+        act('copy', 'Duplicate', () => { const c = clone(l); c.x = r1(c.x + 3); c.y = r1(c.y + 3); L.push(c); sel = L.length - 1; onDirty(); draw(); }),
+        act('trash', 'Delete', () => { L.splice(sel, 1); sel = -1; onDirty(); draw(); }, 'btn-d')));
+    // when the photo itself is swapped in the image field, redraw the stage
+    props.querySelector('.imgf input[type=text]').addEventListener('input', () => setTimeout(draw, 0));
+    props.querySelectorAll('.imgf button').forEach(b => b.addEventListener('click', () => setTimeout(draw, 300)));
+  }
+  const addLayer = url => { L.push({ image: url, x: 58, y: 12, w: 22, rotate: 0, radius: 0, opacity: 1, shadow: true, float: true, hideMobile: true }); sel = L.length - 1; onDirty(); draw(); };
+  const file = h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: async e => {
+    for (const f of e.target.files) { try { toast('Uploading...'); addLayer((await uploadImage(f)).url); toast('Photo added'); } catch (err) { toast(err.message, false); } }
+    e.target.value = '';
+  } });
+  setTimeout(() => { const b = stage.closest('.item-b'); if (b) { b.addEventListener('input', refresh); b.addEventListener('click', () => setTimeout(refresh, 0)); } }, 0);
+  draw();
+  return h('div', { class: 'cv' },
+    h('div', { class: 'sublabel' }, def.label || 'Banner photos', h('span', { class: 'count' }, 'drag to arrange')),
+    h('div', { class: 'cv-tools' },
+      h('button', { type: 'button', class: 'btn btn-acc btn-sm', onclick: () => file.click() }, I('upload', 15), 'Upload photo'),
+      h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => pickMedia(addLayer) }, I('image', 15), 'Add from library'), file,
+      h('span', { class: 'hint', style: 'margin-left:auto' }, 'Preview of the desktop banner')),
+    stage, props);
+}
+
 // ---------- study plan: paste from the MFU registrar page ----------
 function parseRegistrar(text) {
   const out = []; let cur = null;
@@ -341,11 +450,12 @@ function modal(title, content, footer) {
   const m = h('div', { class: 'modal', onclick: e => e.target === m && close() },
     h('div', { class: 'modal-c', role: 'dialog', 'aria-label': title },
       h('div', { class: 'modal-h' }, h('h3', {}, title), h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Close', onclick: () => close() }, I('x'))),
-      h('div', { class: 'modal-b' }, content), footer ? h('div', { class: 'modal-f' }, footer) : null));
+      h('div', { class: 'modal-b', 'data-lenis-prevent': true }, content), footer ? h('div', { class: 'modal-f' }, footer) : null));
   const esc = e => e.key === 'Escape' && close();
-  const close = () => { m.remove(); document.removeEventListener('keydown', esc); };
+  const close = () => { m.remove(); document.removeEventListener('keydown', esc); window.lenis && lenis.start(); };
   document.addEventListener('keydown', esc);
   document.body.append(m);
+  window.lenis && lenis.stop();
   return close;
 }
 
@@ -454,7 +564,7 @@ function go(k) {
 function renderShell() {
   const sec = byKey(CUR);
   const groups = [...new Set(SECTIONS.map(s => s.group))];
-  const side = h('aside', { class: 'side', id: 'side' },
+  const side = h('aside', { class: 'side', id: 'side', 'data-lenis-prevent': true },
     h('div', { class: 'side-h' }, h('div', { class: 'mark', html: icon('radio', 24) }), h('div', {}, h('b', {}, 'DCE Admin'), h('span', {}, CONTENT.site.name))),
     h('nav', {}, groups.map(g => [h('div', { class: 'grp' }, g), SECTIONS.filter(s => s.group === g).map(s => h('a', { href: '#' + s.key, class: s.key === CUR ? 'on' : '' }, I(s.icon, 18), s.label))])),
     h('div', { class: 'side-f' },

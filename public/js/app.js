@@ -63,6 +63,13 @@ function markNav(path) {
 
 // ---------- home ----------
 let heroTimer = null;
+const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+// Photos placed on the banner in the admin canvas editor (positions are % of the hero)
+function heroLayers(layers) {
+  const ls = (layers || []).filter(l => l && l.image);
+  if (!ls.length) return '';
+  return '<div class="layers" aria-hidden="true">' + ls.map((l, j) => `<div class="layer${l.shadow ? ' shadow' : ''}${l.hideMobile !== false ? ' hm' : ''}" style="left:${num(l.x, 60)}%;top:${num(l.y, 15)}%;width:${num(l.w, 20)}%;--r:${num(l.rotate, 0)}deg;--o:${num(l.opacity, 1)};--rad:${num(l.radius, 0)}px;--j:${j}"><div class="la"><div class="lf${l.float ? ' on' : ''}"><img src="${url(l.image)}" alt=""></div></div></div>`).join('') + '</div>';
+}
 function pageHome() {
   const h = C.hero, o = C.overview, slides = h.slides || [];
   const btn = (label, link, cls) => label && link ? `<a class="btn ${cls}" href="${url(link)}"${tgt(link)}>${esc(label)} ${icon('arrow-right', 18)}</a>` : '';
@@ -73,7 +80,7 @@ function pageHome() {
   return `<div class="home">
   <section class="hero" id="hero">
     <div class="hero-glow" aria-hidden="true"></div>
-    ${slides.map((s, i) => `<div class="slide${i ? '' : ' on'}"><div class="slide-bg" data-bg="${url(s.image)}"></div><div class="wrap"><div class="slide-inner">
+    ${slides.map((s, i) => `<div class="slide${i ? '' : ' on'}"><div class="slide-bg" data-bg="${url(s.image)}"></div>${heroLayers(s.layers)}<div class="wrap"><div class="slide-inner">
       ${s.eyebrow ? `<span class="eyebrow">${esc(s.eyebrow)}</span>` : ''}<h1>${words(s.title)}</h1>${s.subtitle ? `<p>${esc(s.subtitle)}</p>` : ''}
       <div class="actions">${btn(s.primaryLabel, s.primaryLink, 'btn-acc')}${btn(s.secondaryLabel, s.secondaryLink, 'btn-ghost')}</div></div></div></div>`).join('')}
     <div class="hero-bottom"><div class="wrap">
@@ -357,7 +364,7 @@ function render() {
     e.target.querySelectorAll('[data-count]').forEach(countUp);
   }), { threshold: .12 });
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-  if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) setTimeout(() => t.scrollIntoView(), 50); }
+  if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) setTimeout(() => window.lenis ? lenis.scrollTo(t, { offset: -80 }) : t.scrollIntoView(), 80); }
 }
 
 // Skeleton shimmer until each image / banner background has loaded
@@ -414,7 +421,7 @@ document.addEventListener('click', e => {
   if (h.startsWith('#')) return;
   if (!h.startsWith('/') || h.startsWith('//') || h.startsWith('/admin') || h.startsWith('/api')) return;
   e.preventDefault();
-  if (h !== location.pathname + location.search) { history.pushState(null, '', h); window.scrollTo(0, 0); }
+  if (h !== location.pathname + location.search) { history.pushState(null, '', h); window.lenis ? lenis.scrollTo(0, { immediate: true }) : window.scrollTo(0, 0); }
   render();
 });
 window.addEventListener('popstate', render);
