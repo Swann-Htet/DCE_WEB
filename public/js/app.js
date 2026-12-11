@@ -26,7 +26,7 @@ function head(eyebrow, title, sub, moreHref, moreLabel) {
 }
 function pageBanner(key, crumb) {
   const b = (C.pageBanners && C.pageBanners[key]) || {};
-  return `<section class="pbanner"><div class="slide-bg" style="background-image:url('${url(b.image)}')"></div><div class="wrap">
+  return `<section class="pbanner"><div class="slide-bg" data-bg="${url(b.image)}"></div><div class="wrap">
     <div class="crumbs"><a href="/">${icon('home', 14)} Home</a>${icon('chevron-right', 14)}<span>${esc(crumb || b.title)}</span></div>
     ${b.eyebrow ? `<span class="eyebrow">${esc(b.eyebrow)}</span>` : ''}<h1>${esc(b.title)}</h1>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ''}</div></section>`;
 }
@@ -69,28 +69,33 @@ function pageHome() {
   const total = (C.curriculum.items || []).reduce((a, b) => a + (+b.credits || 0), 0) || 1;
   const colors = ['#f5a623', '#38bdf8', '#818cf8', '#34d399', '#f472b6', '#facc15', '#fb7185'];
   const latest = (k, n) => [...items(k)].slice(0, n);
-  return `
+  const words = t => esc(t).split(/\s+/).map((w, i) => `<span class="w"><span style="--i:${i}">${w}</span></span>`).join(' ');
+  return `<div class="home">
   <section class="hero" id="hero">
-    ${slides.map((s, i) => `<div class="slide${i ? '' : ' on'}"><div class="slide-bg" style="background-image:url('${url(s.image)}')"></div><div class="wrap"><div class="slide-inner">
-      ${s.eyebrow ? `<span class="eyebrow">${esc(s.eyebrow)}</span>` : ''}<h1>${esc(s.title)}</h1>${s.subtitle ? `<p>${esc(s.subtitle)}</p>` : ''}
+    <div class="hero-glow" aria-hidden="true"></div>
+    ${slides.map((s, i) => `<div class="slide${i ? '' : ' on'}"><div class="slide-bg" data-bg="${url(s.image)}"></div><div class="wrap"><div class="slide-inner">
+      ${s.eyebrow ? `<span class="eyebrow">${esc(s.eyebrow)}</span>` : ''}<h1>${words(s.title)}</h1>${s.subtitle ? `<p>${esc(s.subtitle)}</p>` : ''}
       <div class="actions">${btn(s.primaryLabel, s.primaryLink, 'btn-acc')}${btn(s.secondaryLabel, s.secondaryLink, 'btn-ghost')}</div></div></div></div>`).join('')}
-    ${slides.length > 1 ? `<div class="hero-ctrl"><div class="wrap"><div class="dots">${slides.map((_, i) => `<button aria-label="Slide ${i + 1}" data-i="${i}" class="${i ? '' : 'on'}"></button>`).join('')}</div>
-      <div class="arrows"><button data-d="-1" aria-label="Previous">${icon('chevron-left')}</button><button data-d="1" aria-label="Next">${icon('chevron-right')}</button></div></div></div>` : ''}
+    <div class="hero-bottom"><div class="wrap">
+      ${slides.length > 1 ? `<div class="hero-ctrl"><div class="dots">${slides.map((_, i) => `<button aria-label="Slide ${i + 1}" data-i="${i}" class="${i ? '' : 'on'}"><i></i></button>`).join('')}</div>
+        <div class="arrows"><button data-d="-1" aria-label="Previous">${icon('chevron-left')}</button><button data-d="1" aria-label="Next">${icon('chevron-right')}</button></div></div>` : ''}
+      ${(o.facts || []).length ? `<div class="facts reveal">${o.facts.map(f => `<div class="fact"><small>${esc(f.label)}</small><b data-count>${esc(f.value)}</b></div>`).join('')}</div>` : ''}
+    </div></div>
+    <a class="scroll-cue" href="#about" aria-label="Scroll down">${icon('chevron-down', 22)}</a>
   </section>
-  <div class="wrap"><div class="facts">${(o.facts || []).map(f => `<div class="fact"><small>${esc(f.label)}</small><b>${esc(f.value)}</b></div>`).join('')}</div></div>
 
-  <section class="sec"><div class="wrap split">
-    <div class="reveal"><span class="eyebrow">${esc(o.eyebrow)}</span><h2 class="h2">${esc(o.title)}</h2><p class="lead">${esc(o.body)}</p>
+  <section class="sec" id="about"><div class="wrap split">
+    <div class="reveal from-left"><span class="eyebrow">${esc(o.eyebrow)}</span><h2 class="h2">${esc(o.title)}</h2><p class="lead">${esc(o.body)}</p>
       <div class="actions" style="margin-top:28px"><a class="btn btn-acc" href="/study-plan">View Study Plan ${icon('arrow-right', 18)}</a>${C.site.officialUrl ? `<a class="btn btn-ghost" href="${url(C.site.officialUrl)}" target="_blank" rel="noopener">Official Page ${icon('external', 16)}</a>` : ''}</div></div>
-    <div class="split-img reveal">${img(o.image, o.title)}</div>
+    <div class="split-img reveal from-right">${img(o.image, o.title)}</div>
   </div></section>
 
   <section class="sec alt"><div class="wrap">${head(C.highlights.eyebrow, C.highlights.title)}
     <div class="grid g3">${items('highlights').map(x => `<div class="card hov reveal"><div class="ibox">${icon(x.icon || 'layers', 24)}</div><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p></div>`).join('')}</div></div></section>
 
   <section class="sec"><div class="wrap">${head(C.curriculum.eyebrow, C.curriculum.title, C.curriculum.note, '/study-plan', 'Full study plan')}
-    <div class="reveal"><div class="cbar">${C.curriculum.items.map((c, i) => `<span title="${esc(c.label)}" style="width:${(+c.credits || 0) / total * 100}%;background:${colors[i % colors.length]}"></span>`).join('')}</div>
-    <div class="clegend">${C.curriculum.items.map((c, i) => `<div><i style="background:${colors[i % colors.length]}"></i><span>${esc(c.label)}</span><b>${esc(c.credits)}</b></div>`).join('')}</div></div></div></section>
+    <div class="reveal"><div class="cbar">${C.curriculum.items.map((c, i) => `<span title="${esc(c.label)}" style="--w:${(+c.credits || 0) / total * 100}%;--d:${i * 120}ms;background:${colors[i % colors.length]}"></span>`).join('')}</div>
+    <div class="clegend">${C.curriculum.items.map((c, i) => `<div><i style="background:${colors[i % colors.length]}"></i><span>${esc(c.label)}</span><b data-count>${esc(c.credits)}</b></div>`).join('')}</div></div></div></section>
 
   <section class="sec alt"><div class="wrap">${head(C.careers.eyebrow, C.careers.title, C.careers.subtitle)}
     <div class="grid g3">${items('careers').map(x => `<div class="card hov reveal"><div class="ibox">${icon(x.icon || 'briefcase', 24)}</div><h3>${esc(x.title)}</h3>${x.titleTh ? `<span class="th">${esc(x.titleTh)}</span>` : ''}</div>`).join('')}</div></div></section>
@@ -113,8 +118,8 @@ function pageHome() {
   ${items('faq').length ? `<section class="sec alt"><div class="wrap">${head(C.faq.eyebrow, C.faq.title)}
     <div class="faq">${items('faq').map(f => `<details class="reveal"><summary>${esc(f.q)}${icon('chevron-down')}</summary><p>${esc(f.a)}</p></details>`).join('')}</div></div></section>` : ''}
 
-  <section class="sec"><div class="wrap"><div class="cta reveal"><div><h2>Ready to apply?</h2><p>${esc(C.admission.body)}</p></div>
-    <div class="actions">${C.admission.ctaLink ? `<a class="btn btn-acc" href="${url(C.admission.ctaLink)}"${tgt(C.admission.ctaLink)}>${esc(C.admission.ctaLabel || 'Apply')} ${icon('arrow-right', 18)}</a>` : ''}<a class="btn btn-ghost" href="/contact">Contact us</a></div></div></div></section>`;
+  <section class="sec"><div class="wrap"><div class="cta reveal zoom"><div><h2>Ready to apply?</h2><p>${esc(C.admission.body)}</p></div>
+    <div class="actions">${C.admission.ctaLink ? `<a class="btn btn-acc" href="${url(C.admission.ctaLink)}"${tgt(C.admission.ctaLink)}>${esc(C.admission.ctaLabel || 'Apply')} ${icon('arrow-right', 18)}</a>` : ''}<a class="btn btn-ghost" href="/contact">Contact us</a></div></div></div></section></div>`;
 }
 function initHero() {
   clearInterval(heroTimer);
@@ -122,6 +127,7 @@ function initHero() {
   const slides = [...hero.querySelectorAll('.slide')], dots = [...hero.querySelectorAll('.dots button')];
   if (slides.length < 2) return;
   let i = 0;
+  hero.style.setProperty('--dur', Math.max(3, +C.hero.autoplaySeconds || 6) + 's');
   const go = n => { i = (n + slides.length) % slides.length; slides.forEach((s, k) => s.classList.toggle('on', k === i)); dots.forEach((d, k) => d.classList.toggle('on', k === i)); };
   const start = () => { clearInterval(heroTimer); heroTimer = setInterval(() => go(i + 1), Math.max(3, +C.hero.autoplaySeconds || 6) * 1000); };
   dots.forEach(d => d.onclick = () => { go(+d.dataset.i); start(); });
@@ -211,7 +217,7 @@ function pageLecturer(id) {
   const pubs = [...(l.publications || [])].sort((a, b) => String(b.year || '').localeCompare(String(a.year || '')));
   const byYear = pubs.reduce((m, p) => ((m[p.year || 'Other'] ||= []).push(p), m), {});
   const order = Object.keys(byYear).sort((a, b) => b.localeCompare(a));
-  return `<section class="pbanner" style="padding:90px 0 40px"><div class="slide-bg" style="background-image:url('${url((C.pageBanners.lecturers || {}).image)}')"></div><div class="wrap">
+  return `<section class="pbanner" style="padding:90px 0 40px"><div class="slide-bg" data-bg="${url((C.pageBanners.lecturers || {}).image)}"></div><div class="wrap">
     <div class="crumbs"><a href="/">${icon('home', 14)} Home</a>${icon('chevron-right', 14)}<a href="/lecturers">Lecturers</a>${icon('chevron-right', 14)}<span>${esc(l.name)}</span></div></div></section>
   <section class="sec" style="padding-top:48px"><div class="wrap lprofile">
     <aside class="lside"><div class="lphoto">${l.photo ? img(l.photo, l.name) : `<span class="initials">${esc(initials(l.name))}</span>`}</div>
@@ -266,7 +272,7 @@ function initProjects() {
   document.querySelectorAll('#pcats .pill').forEach(b => b.onclick = () => { cat = b.dataset.c; document.querySelectorAll('#pcats .pill').forEach(x => x.classList.toggle('on', x === b)); apply(); });
 }
 function detailPage(kind, key, x, backLabel, extras) {
-  return `<section class="pbanner" style="padding:90px 0 50px"><div class="slide-bg" style="background-image:url('${url((C.pageBanners[key] || {}).image)}')"></div><div class="wrap">
+  return `<section class="pbanner" style="padding:90px 0 50px"><div class="slide-bg" data-bg="${url((C.pageBanners[key] || {}).image)}"></div><div class="wrap">
     <div class="crumbs"><a href="/">${icon('home', 14)} Home</a>${icon('chevron-right', 14)}<a href="/${kind}">${esc((C.pageBanners[key] || {}).title)}</a>${icon('chevron-right', 14)}<span>${esc(x.title)}</span></div>
     <h1 style="font-size:clamp(44px,6vw,76px)">${esc(x.title)}</h1></div></section>
   <section class="sec" style="padding-top:48px"><div class="wrap article">
@@ -336,14 +342,71 @@ function render() {
   let out = [notFound()];
   for (const [re, fn] of routes) { const m = path.match(re); if (m) { out = fn(m); break; } }
   app.innerHTML = out[0];
+  app.classList.remove('page-in'); void app.offsetWidth; app.classList.add('page-in');
+  document.body.classList.toggle('is-home', path === '/');
   if (out[1]) out[1]();
   markNav(path);
   $('#nav').classList.remove('open');
+  // stagger children of grids so cards cascade in
+  document.querySelectorAll('#app .grid, #app .clegend, #app .faq').forEach(g => [...g.children].forEach((c, i) => c.style.setProperty('--d', (i % 6) * 90 + 'ms')));
+  lazyMedia();
   io && io.disconnect();
-  io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .08 });
+  io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in'); io.unobserve(e.target);
+    e.target.querySelectorAll('[data-count]').forEach(countUp);
+  }), { threshold: .12 });
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
   if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) setTimeout(() => t.scrollIntoView(), 50); }
 }
+
+// Skeleton shimmer until each image / banner background has loaded
+function lazyMedia() {
+  document.querySelectorAll('#app img').forEach(im => {
+    if (im.complete && im.naturalWidth) return;
+    const p = im.parentElement; p.classList.add('sk'); im.classList.add('fade');
+    im.addEventListener('load', () => { p.classList.remove('sk'); im.classList.add('ok'); }, { once: true });
+    im.addEventListener('error', () => p.classList.remove('sk'), { once: true });
+  });
+  document.querySelectorAll('#app .slide-bg[data-bg]').forEach(bg => {
+    const u = bg.dataset.bg; if (!u) { bg.classList.add('ok'); return; }
+    const i = new Image();
+    i.onload = i.onerror = () => { bg.style.backgroundImage = `url('${u.replace(/'/g, '%27')}')`; bg.classList.add('ok'); };
+    i.src = u;
+  });
+}
+
+// Count numbers up from 0 (keeps any prefix/suffix such as "28,000 THB")
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(el) {
+  if (el.dataset.done || reduceMotion) return;
+  const txt = el.textContent, m = txt.match(/\d[\d,]*(\.\d+)?/);
+  if (!m) return;
+  el.dataset.done = 1;
+  const target = parseFloat(m[0].replace(/,/g, '')), comma = m[0].includes(','), pre = txt.slice(0, m.index), post = txt.slice(m.index + m[0].length);
+  const t0 = performance.now(), dur = 1400;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), v = Math.round(target * (1 - Math.pow(1 - p, 3)));
+    el.textContent = pre + (comma ? v.toLocaleString('en-US') : v) + post;
+    if (p < 1) requestAnimationFrame(step); else el.textContent = txt;
+  };
+  requestAnimationFrame(step);
+}
+
+// Spotlight that follows the pointer on cards
+document.addEventListener('pointermove', e => {
+  const c = e.target.closest && e.target.closest('.card.hov'); if (!c) return;
+  const r = c.getBoundingClientRect();
+  c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px');
+}, { passive: true });
+
+// Scroll progress bar + header shadow
+const prog = document.createElement('div'); prog.className = 'progress'; document.body.append(prog);
+addEventListener('scroll', () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  prog.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+  document.querySelector('.hdr').classList.toggle('scrolled', scrollY > 10);
+}, { passive: true });
 document.addEventListener('click', e => {
   const a = e.target.closest('a');
   if (!a || a.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey) return;

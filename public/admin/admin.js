@@ -18,6 +18,16 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 const I = (n, s = 18) => h('span', { html: icon(n, s), style: 'display:inline-flex' });
+const skTiles = n => Array.from({ length: n }, () => h('div', { class: 'mtile' }, h('div', { class: 'sk', style: 'aspect-ratio:4/3;border-radius:0' }), h('div', { class: 'cap' }, h('span', { class: 'sk', style: 'width:70%;height:10px' }))));
+function bootSkeleton() {
+  const line = (w, ht = 12, extra = '') => h('span', { class: 'sk', style: `width:${w};height:${ht}px;${extra}` });
+  const field = () => h('div', { class: 'f' }, line('35%', 10), line('100%', 42, 'border-radius:10px'));
+  return h('div', { class: 'shell' },
+    h('aside', { class: 'side' }, h('div', { class: 'side-h' }, line('40px', 40, 'border-radius:12px'), h('div', { style: 'flex:1;display:grid;gap:6px' }, line('70%'), line('50%', 9))),
+      h('div', { style: 'padding:16px 20px;display:grid;gap:16px' }, Array.from({ length: 12 }, (_, i) => line(`${55 + (i * 37) % 35}%`, 14)))),
+    h('main', { class: 'main' }, h('div', { class: 'top' }, line('200px', 22), h('div', { class: 'sp' }, line('90px', 36, 'border-radius:10px'))),
+      h('div', { class: 'content' }, [0, 1].map(() => h('div', { class: 'box' }, line('180px', 16, 'margin-bottom:22px'), h('div', { class: 'fields' }, Array.from({ length: 6 }, field)))))));
+}
 const clone = o => JSON.parse(JSON.stringify(o));
 const slug = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 function toast(msg, ok = true) {
@@ -318,7 +328,7 @@ async function uploadImage(file) {
   return api('/api/media', { method: 'POST', body: blob, headers: { 'Content-Type': type, 'X-Filename': encodeURIComponent(file.name).slice(0, 180) } });
 }
 async function pickMedia(choose) {
-  const body = h('div', {}, h('div', { class: 'spin' }));
+  const body = h('div', {}, h('div', { class: 'mgrid' }, skTiles(8)));
   const close = modal('Media library', body);
   try {
     const items = await api('/api/media');
@@ -357,7 +367,7 @@ function renderDashboard(c) {
       h('li', {}, 'Export a backup from Account & Backup before large changes.'))));
 }
 async function renderMedia(c) {
-  const grid = h('div', { class: 'mgrid' }, h('div', { class: 'spin' }));
+  const grid = h('div', { class: 'mgrid' }, skTiles(8));
   const file = h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: async e => {
     for (const f of e.target.files) { try { await uploadImage(f); } catch (err) { toast(f.name + ': ' + err.message, false); } }
     toast('Upload finished'); e.target.value = ''; load();
@@ -508,7 +518,7 @@ async function loadContent() {
   go(location.hash.slice(1) || 'dashboard');
 }
 (async () => {
-  root.append(h('div', { class: 'spin' }));
+  root.append(bootSkeleton());
   try { const r = await fetch('/api/me'); if (!r.ok) return renderLogin(); USER = (await r.json()).username; await loadContent(); }
   catch { renderLogin('Could not reach the server.'); }
 })();

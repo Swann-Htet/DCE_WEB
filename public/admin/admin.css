@@ -148,3 +148,12 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .dash .ic{color:var(--accent)}
 .spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp 1s linear infinite;margin:80px auto}
 @keyframes sp{to{transform:rotate(360deg)}}
+
+/* skeleton loading */
+.sk{display:block;border-radius:8px;background:linear-gradient(100deg,rgba(148,178,255,.06) 30%,rgba(148,178,255,.16) 50%,rgba(148,178,255,.06) 70%) 0 0/300% 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
+.content > .box{animation:boxIn .45s ease both}
+.content > .box:nth-child(2){animation-delay:.05s}.content > .box:nth-child(3){animation-delay:.1s}.content > .box:nth-child(4){animation-delay:.15s}
+@keyframes boxIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.item-b{animation:boxIn .3s ease both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
