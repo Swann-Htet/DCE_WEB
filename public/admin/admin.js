@@ -158,10 +158,10 @@ const SECTIONS = [
       ID('name') ] },
   ] },
   { key: 'achievements', label: 'Student Achievements', icon: 'trophy', group: 'Pages', view: '/achievements', idFrom: 'title', fields: [
-    { k: 'items', t: 'list', label: 'Achievements', full: true, thumb: 'image', itemLabel: x => x.title, newItem: () => ({ id: '', image: '', title: 'New achievement', award: '', event: '', date: new Date().toISOString().slice(0, 10), students: '', advisor: '', description: '', link: '' }), fields: [
+    { k: 'items', t: 'list', label: 'Achievements', full: true, thumb: 'image', itemLabel: x => x.title, newItem: () => ({ id: '', image: '', title: 'New achievement', award: '', event: '', date: new Date().toISOString().slice(0, 10), students: '', advisorId: '', description: '', link: '' }), fields: [
       { k: 'image', t: 'image', label: 'Photo (wide 16:9)', full: true, crop: 16 / 9, hint: 'After choosing a file, drag and zoom to crop it 16:9. Use Crop to re-crop an existing photo.' }, { k: 'title', label: 'Title', full: true },
       { k: 'award', label: 'Award', hint: 'For example 1st Place, Gold Medal' }, { k: 'event', label: 'Competition / event' },
-      { k: 'date', t: 'date', label: 'Date' }, { k: 'students', t: 'textarea', rows: 3, label: 'Students', hint: 'One name per line, or separated by commas.' }, { k: 'advisor', label: 'Advisor' }, { k: 'link', t: 'url', label: 'Link (optional)' },
+      { k: 'date', t: 'date', label: 'Date' }, { k: 'students', t: 'textarea', rows: 3, label: 'Students', hint: 'One name per line, or separated by commas.' }, { k: 'advisorId', t: 'ref', dceOnly: true, label: 'Advisor', hint: 'Chosen from DCE lecturers. Add new lecturers in Lecturers first.' }, { k: 'link', t: 'url', label: 'Link (optional)' },
       { k: 'description', t: 'textarea', label: 'Description', full: true }, ID('title') ] },
   ] },
   { key: 'outstanding', label: 'Outstanding Students', icon: 'award', group: 'Pages', view: '/students', idFrom: 'name', fields: [
@@ -204,16 +204,15 @@ const lecturerOptions = () => (CONTENT.lecturers.items || []).filter(l => l.id).
 function boolField(val, set, def) {
   return h('label', { class: 'cv-chk', style: 'padding:6px 0' }, h('input', { type: 'checkbox', checked: def.default === true ? val !== false : !!val, onchange: e => set(e.target.checked) }), def.text || 'Yes');
 }
-function lecSelect(val, onPick, exclude = []) {
-  const opts = lecturerOptions();
+function lecSelect(val, onPick, exclude = [], dceOnly = false) {
+  const opts = lecturerOptions().filter(o => !dceOnly || o.dce || o.id === val);
   const sel = h('select', { onchange: e => onPick(e.target.value) },
     h('option', { value: '' }, opts.length ? '-- Select a lecturer --' : 'No saved lecturers yet'),
-    h('optgroup', { label: 'DCE lecturers' }, opts.filter(o => o.dce && !exclude.includes(o.id)).map(o => h('option', { value: o.id, selected: o.id === val }, o.label))),
-    h('optgroup', { label: 'Other majors' }, opts.filter(o => !o.dce && !exclude.includes(o.id)).map(o => h('option', { value: o.id, selected: o.id === val }, o.label))));
+    ...[['DCE lecturers', true], ['Other majors', false]].map(([label, d]) => { const os = opts.filter(o => o.dce === d && !exclude.includes(o.id)); return os.length ? h('optgroup', { label }, os.map(o => h('option', { value: o.id, selected: o.id === val }, o.label))) : null; }));
   if (val && !opts.some(o => o.id === val)) sel.prepend(h('option', { value: val, selected: true }, `(missing lecturer: ${val})`));
   return sel;
 }
-function refField(val, set) { return lecSelect(val || '', v => set(v)); }
+function refField(val, set, def = {}) { return lecSelect(val || '', v => set(v), [], def.dceOnly); }
 function refsField(arr, set) {
   const box = h('div', { class: 'refs' });
   const draw = () => {
@@ -348,7 +347,7 @@ function field(obj, def) {
   const hint = def.hint ? h('div', { class: 'hint' }, def.hint) : null;
   switch (def.t) {
     case 'bool': return wrap(label, boolField(val, set, def), hint);
-    case 'ref': return wrap(label, refField(val, set), hint);
+    case 'ref': return wrap(label, refField(val, set, def), hint);
     case 'refs': return wrap(label, refsField(Array.isArray(val) ? val : (obj[def.k] = []), set), hint);
     case 'video': return wrap(label, videoField(val, set), hint);
     case 'gallery': return h('div', { class: 'f full' }, label, galleryField(obj, def), hint);

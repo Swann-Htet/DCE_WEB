@@ -179,7 +179,9 @@ function projectCard(p, i) {
 }
 const names = s => String(s || '').split(/\n|,|;/).map(x => x.trim()).filter(Boolean);
 function achCard(a) {
-  const st = names(a.students), d = String(a.description || '');
+  const st = names(a.students), d = String(a.description || ''), L = lecturerById(a.advisorId);
+  const adv = L ? `<a class="ac-adv" href="/lecturers/${encodeURIComponent(a.advisorId)}">${avatar(L.photo, L.name)}<span><small>Advisor</small>${esc(lecName(L))}</span></a>`
+    : !a.advisorId && a.advisor ? `<span>${icon('graduation', 14)} Advisor: ${esc(a.advisor)}</span>` : '';
   return `<article class="mcard acard reveal"><div class="thumb">${img(a.image, a.title)}
       ${a.award ? `<span class="ac-award">${icon('trophy', 14)} ${esc(a.award)}</span>` : ''}
       ${a.date ? `<span class="ac-date">${icon('calendar', 13)} ${fmtDate(a.date)}</span>` : ''}</div>
@@ -187,7 +189,7 @@ function achCard(a) {
       <h3>${esc(a.title)}</h3>
       ${d ? `<div class="ac-desc"><p>${esc(d)}</p>${d.length > 170 ? `<button type="button" class="ac-more">Show more ${icon('chevron-down', 14)}</button>` : ''}</div>` : ''}
       ${st.length ? `<div class="ac-team">${st.map(n => `<span>${icon('user', 12)} ${esc(n)}</span>`).join('')}</div>` : ''}
-      ${a.advisor || a.link ? `<div class="ac-foot">${a.advisor ? `<span>${icon('graduation', 14)} Advisor: ${esc(a.advisor)}</span>` : '<span></span>'}${a.link ? `<a class="more" href="${url(a.link)}" target="_blank" rel="noopener">Read more ${icon('external', 15)}</a>` : ''}</div>` : ''}</div></article>`;
+      ${adv || a.link ? `<div class="ac-foot">${adv || '<span></span>'}${a.link ? `<a class="more" href="${url(a.link)}" target="_blank" rel="noopener">Read more ${icon('external', 15)}</a>` : ''}</div>` : ''}</div></article>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('.ac-more'); if (!b) return; const o = b.parentElement.classList.toggle('open'); b.innerHTML = (o ? 'Show less ' : 'Show more ') + icon(o ? 'chevron-up' : 'chevron-down', 14); });
 function newsCard(n, i) {

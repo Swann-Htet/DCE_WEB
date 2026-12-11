@@ -554,3 +554,9 @@ img.fade.ok{opacity:1}
 .ac-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--dim)}
 .ac-foot > span{display:inline-flex;align-items:center;gap:6px}
 .ac-foot .more{margin:0}
+
+.ac-adv{display:inline-flex;align-items:center;gap:9px;color:var(--text);min-width:0}
+.ac-adv .av{width:30px;height:30px;flex:none}
+.ac-adv > span:not(.av){display:flex;flex-direction:column;line-height:1.25;font-size:13px;font-weight:600}
+.ac-adv small{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:500}
+.ac-adv:hover > span:not(.av){color:var(--accent)}
