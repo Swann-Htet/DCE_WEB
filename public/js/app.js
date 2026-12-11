@@ -178,7 +178,8 @@ function projectCard(p, i) {
       </div></div></a>`;
 }
 const names = s => String(s || '').split(/\n|,|;/).map(x => x.trim()).filter(Boolean);
-const tierOf = t => /runner|2nd|second|silver/i.test(t) ? 'silver' : /3rd|third|bronze/i.test(t) ? 'bronze' : 'gold';
+// award colour: gold for winners, silver for 2nd place, bronze for 3rd, blue for finalists and honourable mentions
+const tierOf = t => /top\s*\d|finalist|final round|shortlist|honou?rable|merit|participa|semi/i.test(t) ? 'merit' : /2nd runner|second runner|3rd|third|bronze/i.test(t) ? 'bronze' : /runner|2nd|second|silver/i.test(t) ? 'silver' : 'gold';
 const splitMajor = m => { const r = !m.major && String(m.name || '').match(/\s*[•·|\-–,]?\s*\b(DCE|SE|CE|DTBI|MTA)\s*(\d{2,4})?\s*$/i); return r && r.index > 0 && (r[2] || /[•·|\-–,]/.test(r[0])) ? { ...m, name: m.name.slice(0, r.index).trim(), major: r[1].toUpperCase(), cohort: m.cohort || r[2] || '' } : m; };
 const person = id => items('people').find(p => p && p.id === id);
 // a member is either a link to a Student Profile ({ pid }) or a typed name

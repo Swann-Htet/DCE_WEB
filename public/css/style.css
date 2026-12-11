@@ -727,3 +727,5 @@ a.a4-adv:hover b{color:var(--accent)}
 .ad-box .amod-adv{width:100%}
 .ad-back{align-self:flex-start}
 @media (max-width:960px){.ad-grid{grid-template-columns:1fr}.ad-side{position:static}}
+/* finalist / honourable mention tier */
+.ach4[data-tier=merit],.amod[data-tier=merit],.ad[data-tier=merit]{--t1:#bae6fd;--t2:#38bdf8;--tg:rgba(56,189,248,.3)}
