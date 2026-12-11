@@ -729,3 +729,23 @@ a.a4-adv:hover b{color:var(--accent)}
 @media (max-width:960px){.ad-grid{grid-template-columns:1fr}.ad-side{position:static}}
 /* finalist / honourable mention tier */
 .ach4[data-tier=merit],.amod[data-tier=merit],.ad[data-tier=merit]{--t1:#bae6fd;--t2:#38bdf8;--tg:rgba(56,189,248,.3)}
+/* ---------- responsive guard: nothing may push the page wider than the screen ---------- */
+html{overflow-x:clip}
+img,video,iframe,svg,canvas{max-width:100%}
+.grid>*,.split>*,.ftr-grid>*,.ad-grid>*,.os-detail>*,.lprofile>*,.pp>*,.facts>*,.ach-grid>*{min-width:0}
+.ftr .brand,.ftr .brand-txt{min-width:0}
+.ftr .brand-txt b{white-space:normal}
+h1,h2,h3,.h2{overflow-wrap:break-word}
+@media (max-width:640px){
+  .ad-head h1{font-size:28px}
+  .a5-body{padding:18px 18px 20px}
+  .ad-box{padding:16px}
+  .ad-box .a4-members{padding:2px 6px}
+  .amem-go{font-size:0;gap:0}
+  .pp-info h1{font-size:40px}
+  .ftr-bottom{flex-direction:column}
+}
+@media (max-width:640px){
+  .ad-box .a4-nm{flex-wrap:wrap;gap:4px 8px}
+  .ad-box .a4-mt b,.ad-box .amod-adv b{white-space:normal;overflow:visible}
+}
