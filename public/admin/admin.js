@@ -101,7 +101,7 @@ const SECTIONS = [
   { key: 'overview', label: 'About & Key Facts', icon: 'book', group: 'Home page', view: '/', fields: [
     { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'body', t: 'textarea', label: 'Text', full: true, rows: 7 },
     { k: 'image', t: 'image', label: 'Image', full: true, hint: 'Also used as the video poster.' },
-    { k: 'video', t: 'video', label: 'Video (optional, shown instead of the image)', full: true, hint: 'Paste a YouTube, Vimeo or Google Drive link, or upload a short MP4 up to 4 MB. The website tour video is at /video/dce-website-tour.mp4' },
+    { k: 'video', t: 'video', label: 'Video (optional, shown instead of the image)', full: true, hint: 'Paste a YouTube, Vimeo or Google Drive link, or upload a short MP4 up to 4 MB. Ready-made videos: /video/dce-intro.mp4 and /video/dce-website-tour.mp4' },
     { k: 'videoAutoplay', t: 'bool', default: true, text: 'Play uploaded MP4 automatically, muted, on loop (visitors can still unmute)', full: true },
     { k: 'facts', t: 'list', label: 'Key facts (strip under banner)', full: true, itemLabel: x => `${x.label}: ${x.value}`, newItem: () => ({ label: 'Label', value: 'Value' }), fields: [{ k: 'label', label: 'Label' }, { k: 'value', label: 'Value' }] },
   ] },

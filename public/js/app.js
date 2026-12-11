@@ -373,7 +373,9 @@ function aboutMedia(o) {
   const vm = v.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (vm) return `<iframe src="https://player.vimeo.com/video/${vm[1]}" title="${esc(o.title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
   const auto = o.videoAutoplay !== false;
-  return `<video src="${url(v)}"${o.image ? ` poster="${url(o.image)}"` : ''} playsinline ${auto ? 'autoplay muted loop controls' : 'controls'} preload="metadata"></video>`;
+  return `<div class="vbox"><video src="${url(v)}"${o.image ? ` poster="${url(o.image)}"` : ''} playsinline muted loop${auto ? ' autoplay' : ''} preload="metadata"></video>`
+    + `<div class="vctl"><button type="button" class="vbtn" data-vplay aria-label="${auto ? 'Pause' : 'Play'}">${icon(auto ? 'pause' : 'play', 20)}</button>`
+    + `<button type="button" class="vbtn" data-vview aria-label="Watch with sound">${icon('maximize', 20)}</button></div></div>`;
 }
 
 // ---------- outstanding students ----------
@@ -692,3 +694,24 @@ $('#burger').addEventListener('click', () => { const n = $('#nav'); n.classList.
 
 fetch('/api/content').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(d => { C = d; renderShell(); render(); })
   .catch(() => { app.innerHTML = `<section class="sec"><div class="wrap">${empty('server', 'Could not load site content. Please try again later.')}</div></section>`; });
+
+// ---------- about video: play/pause and pop-up player ----------
+document.addEventListener('click', e => {
+  const pb = e.target.closest('[data-vplay]');
+  if (pb) { const v = pb.closest('.vbox').querySelector('video'); v.paused ? v.play() : v.pause(); return; }
+  const vb = e.target.closest('[data-vview]'); if (!vb) return;
+  const inline = vb.closest('.vbox').querySelector('video'), wasPlaying = !inline.paused;
+  inline.pause();
+  const m = document.createElement('div');
+  m.className = 'vmod'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Video');
+  m.innerHTML = `<div class="vmod-c"><video src="${inline.getAttribute('src')}"${inline.poster ? ` poster="${inline.getAttribute('poster')}"` : ''} playsinline controls autoplay></video>
+    <button type="button" class="vmod-x" aria-label="Close">${icon('x', 22)}</button></div>`;
+  const key = ev => { if (ev.key === 'Escape') close(); };
+  const close = () => { m.classList.remove('in'); removeEventListener('keydown', key); window.lenis && lenis.start(); setTimeout(() => m.remove(), 250); if (wasPlaying) inline.play(); };
+  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('.vmod-x')) close(); });
+  addEventListener('keydown', key); document.body.append(m); window.lenis && lenis.stop();
+  requestAnimationFrame(() => m.classList.add('in'));
+  m.querySelector('.vmod-x').focus({ preventScroll: true });
+});
+document.addEventListener('play', e => { const b = e.target.closest && e.target.closest('.vbox')?.querySelector('[data-vplay]'); if (b) { b.innerHTML = icon('pause', 20); b.setAttribute('aria-label', 'Pause'); } }, true);
+document.addEventListener('pause', e => { const b = e.target.closest && e.target.closest('.vbox')?.querySelector('[data-vplay]'); if (b) { b.innerHTML = icon('play', 20); b.setAttribute('aria-label', 'Play'); } }, true);

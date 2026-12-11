@@ -775,3 +775,18 @@ h1,h2,h3,.h2{overflow-wrap:break-word}
 /* video cards: always full 9:16 so playing does not resize the row */
 .tt,.tt.playing{aspect-ratio:9/16;transition:none}
 .tt-btn{top:50%}
+
+/* ---------- about video: own buttons + pop-up player ---------- */
+.vbox{position:relative;width:100%;height:100%}
+.vctl{position:absolute;right:14px;bottom:14px;display:flex;gap:10px}
+.vbtn{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(3,11,26,.6);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);cursor:pointer;transition:background .2s,transform .2s,color .2s}
+.vbtn:hover{background:var(--accent);color:#1a1000;transform:scale(1.08)}
+.vbtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.vmod{position:fixed;inset:0;z-index:220;display:grid;place-items:center;padding:24px;background:rgba(2,8,20,.82);backdrop-filter:blur(10px);opacity:0;transition:opacity .25s}
+.vmod.in{opacity:1}
+.vmod-c{position:relative;width:min(1200px,100%);aspect-ratio:16/9;max-height:calc(100vh - 48px);border-radius:20px;overflow:hidden;background:#000;box-shadow:0 40px 120px -30px rgba(0,0,0,.95);transform:scale(.96);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.vmod.in .vmod-c{transform:none}
+.vmod-c video{width:100%;height:100%;display:block;background:#000}
+.vmod-x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(3,11,26,.65);border:1px solid rgba(255,255,255,.2);cursor:pointer}
+.vmod-x:hover{background:var(--accent);color:#1a1000}
+@media (max-width:760px){.vbtn{width:40px;height:40px}.vctl{right:10px;bottom:10px}.vmod{padding:12px}}
