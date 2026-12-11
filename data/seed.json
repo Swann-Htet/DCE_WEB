@@ -763,7 +763,8 @@
         "award": "Grand Prize",
         "achievement": "Name of competition or honour",
         "description": "A placeholder entry that shows the layout. Replace it with a real outstanding student in the admin panel.",
-        "link": ""
+        "link": "",
+        "certificates": []
       }
     ]
   },

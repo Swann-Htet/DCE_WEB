@@ -302,6 +302,15 @@ function aboutMedia(o) {
 }
 
 // ---------- outstanding students ----------
+const certs = s => (s.certificates || []).filter(c => c && c.image);
+function certGrid(s) {
+  const cs = certs(s);
+  if (!cs.length) return '';
+  return `<section class="sec alt" style="min-height:0;padding:70px 0"><div class="wrap">${head('Recognition', 'Certificates & awards', `${cs.length} certificate${cs.length > 1 ? 's' : ''} earned by ${s.name}. Click to view full size.`)}
+    <div class="cert-grid" data-gal>${cs.map((c, i) => `<button type="button" class="cert reveal" style="--d:${(i % 4) * 70}ms" data-i="${i}" data-src="${url(c.image)}" aria-label="View ${esc(c.title || 'certificate')}">
+      <span class="cert-img">${img(c.image, c.title || 'Certificate')}<span class="cert-zoom">${icon('search', 20)}</span></span>
+      <span class="cert-cap"><b>${esc(c.title || 'Certificate')}</b>${c.issuer || c.year ? `<small>${esc([c.issuer, c.year].filter(Boolean).join(' · '))}</small>` : ''}</span></button>`).join('')}</div></div></section>`;
+}
 function osCard(s, i) {
   const frame = C.outstanding && C.outstanding.frame;
   return `<a class="os-card os2 reveal" href="/students/${encodeURIComponent(idOf(s, i))}" data-c="${esc(s.cohort || '')}">
@@ -310,7 +319,7 @@ function osCard(s, i) {
       <div class="os-name"><h3>${esc(s.name)}</h3>${s.studentId ? `<span class="os-id">ID ${esc(s.studentId)}</span>` : ''}</div></div>
     <div class="os-body">${s.award ? `<span class="os-award2">${icon('trophy', 15)} ${esc(s.award)}</span>` : ''}
       ${s.achievement ? `<p>${esc(s.achievement)}</p>` : ''}
-      <span class="os-go">View profile ${icon('arrow-right', 15)}</span></div></a>`;
+      <div class="os-foot"><span class="os-go">View profile ${icon('arrow-right', 15)}</span>${certs(s).length ? `<span class="os-certn">${icon('award', 14)} ${certs(s).length} certificate${certs(s).length > 1 ? 's' : ''}</span>` : ''}</div></div></a>`;
 }
 function pageStudents() {
   const ss = items('outstanding');
@@ -342,7 +351,7 @@ function pageStudent(id) {
       <div class="dl">${[['Student ID', s.studentId], ['Cohort', s.cohort], ['Achievement', s.achievement]].filter(x => x[1]).map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
       ${s.description ? `<p class="lead">${esc(s.description)}</p>` : ''}
       <div class="actions" style="margin-top:28px">${s.link ? `<a class="btn btn-acc" href="${url(s.link)}" target="_blank" rel="noopener">Read more ${icon('external', 16)}</a>` : ''}<a class="btn btn-ghost" href="/students">${icon('arrow-left', 18)} All students</a></div>
-    </div></div></section>`;
+    </div></div></section>${certGrid(s)}`;
 }
 
 // ---------- achievements ----------
@@ -557,11 +566,22 @@ document.addEventListener('click', e => {
   render();
 });
 window.addEventListener('popstate', render);
+// Close every dropdown. A hovered one is held shut until the pointer leaves it, so it
+// does not stay open under the mouse after a link is clicked.
+function closeMenus() {
+  document.querySelectorAll('#nav .dd').forEach(d => {
+    d.classList.remove('open'); d.querySelector('.dd-t')?.setAttribute('aria-expanded', false);
+    if (d.matches(':hover') || d.contains(document.activeElement)) { d.classList.add('shut'); d.addEventListener('mouseleave', () => d.classList.remove('shut'), { once: true }); }
+  });
+  if (document.activeElement && document.activeElement.closest('#nav')) document.activeElement.blur();
+}
 $('#nav').addEventListener('click', e => {
   const t = e.target.closest('.dd-t');
-  if (t && t.tagName === 'BUTTON') { const d = t.parentElement, o = !d.classList.contains('open'); document.querySelectorAll('#nav .dd.open').forEach(x => x.classList.remove('open')); d.classList.toggle('open', o); t.setAttribute('aria-expanded', o); return; }
+  if (t && t.tagName === 'BUTTON') { const d = t.parentElement, o = !d.classList.contains('open') && !d.classList.contains('shut'); d.classList.remove('shut'); document.querySelectorAll('#nav .dd.open').forEach(x => x.classList.remove('open')); d.classList.toggle('open', o); t.setAttribute('aria-expanded', o); return; }
+  if (e.target.closest('.dd-m a, #nav > a, #nav a.dd-t')) closeMenus();
   if (e.target.closest('.dd-m a, #nav > a')) { $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded', false); }
 });
+$('#nav').addEventListener('mouseover', e => { const d = e.target.closest('#nav .dd, #nav > a'); if (d) document.querySelectorAll('#nav .dd.open').forEach(x => x !== d && x.classList.remove('open')); });
 document.addEventListener('click', e => { if (!e.target.closest('#nav .dd')) document.querySelectorAll('#nav .dd.open').forEach(x => x.classList.remove('open')); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('#nav .dd.open').forEach(x => x.classList.remove('open')); });
 $('#burger').addEventListener('click', () => { const n = $('#nav'); n.classList.toggle('open'); $('#burger').setAttribute('aria-expanded', n.classList.contains('open')); });
