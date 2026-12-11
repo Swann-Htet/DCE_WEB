@@ -51,6 +51,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   .nav{position:fixed;inset:72px 0 auto 0;flex-direction:column;background:var(--bg-2);padding:12px 20px 20px;border-bottom:1px solid var(--line);display:none}
   .nav.open{display:flex}
   .nav a{padding:12px}
+  .dd{flex-direction:column}
+  .dd.on .dd-t{background:none!important}
+  .dd-t{width:100%;justify-content:space-between;padding:12px!important}
+  .dd-t svg{display:none}
+  .dd-m{position:static!important;opacity:1!important;visibility:visible!important;transform:none!important;box-shadow:none!important;border:0!important;background:none!important;padding:0 0 6px 14px!important;min-width:0!important;border-left:1px solid var(--line)!important;border-radius:0!important;margin-left:12px}
+  .dd-t{color:var(--dim)!important;font-size:12px!important;letter-spacing:.12em;text-transform:uppercase;pointer-events:none}
+  .nav{max-height:calc(100svh - 72px);overflow-y:auto}
   .burger{display:inline-flex}
   .hdr .btn{display:none}
 }
@@ -407,7 +414,7 @@ img.fade.ok{opacity:1}
 
 /* ---------- outstanding students (framed photo cards) ---------- */
 .os-card{display:flex;flex-direction:column;gap:14px;perspective:900px}
-.os-photo{position:relative;aspect-ratio:4/5;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#132d5c,var(--panel));border:1px solid var(--line);display:grid;place-items:center;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s,border-color .4s;box-shadow:0 30px 50px -30px rgba(0,0,0,.8)}
+.os-photo{position:relative;aspect-ratio:1/1;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#132d5c,var(--panel));border:1px solid var(--line);display:grid;place-items:center;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s,border-color .4s;box-shadow:0 30px 50px -30px rgba(0,0,0,.8)}
 .os-card:hover .os-photo{border-color:rgba(245,166,35,.5);box-shadow:0 40px 70px -30px rgba(0,0,0,.9),0 0 40px -10px rgba(245,166,35,.25)}
 .os-photo > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 .os-card:hover .os-photo > img:not(.os-frame){transform:scale(1.05)}
@@ -423,3 +430,16 @@ img.fade.ok{opacity:1}
 .os-detail{display:grid;grid-template-columns:minmax(280px,420px) 1fr;gap:56px;align-items:start}
 .os-photo.big{border-radius:28px}
 @media (max-width:860px){.os-detail{grid-template-columns:1fr}.os-photo.big{max-width:420px}}
+
+/* menu dropdowns */
+.dd{position:relative;display:flex}
+.dd-t{display:inline-flex;align-items:center;gap:4px;padding:8px 11px;border-radius:10px;font:500 14px var(--f-body);color:var(--muted);background:none;border:0;cursor:pointer;white-space:nowrap;transition:.2s}
+.dd-t svg{transition:transform .25s;opacity:.7}
+.dd:hover .dd-t,.dd.open .dd-t{color:var(--text);background:rgba(255,255,255,.05)}
+.dd:hover .dd-t svg,.dd.open .dd-t svg{transform:rotate(180deg)}
+.dd.on .dd-t{color:var(--accent);background:var(--accent-soft)}
+.dd-m{position:absolute;top:100%;left:0;min-width:220px;padding:8px;margin-top:8px;background:rgba(10,26,54,.97);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 50px -20px rgba(0,0,0,.8);display:flex;flex-direction:column;gap:2px;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s,transform .2s,visibility .2s;z-index:60}
+.dd-m::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.dd:hover .dd-m,.dd.open .dd-m,.dd:focus-within .dd-m{opacity:1;visibility:visible;transform:none}
+.dd-m a{padding:10px 12px!important;border-radius:9px}
+.dd-m a::after{display:none}

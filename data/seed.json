@@ -28,24 +28,40 @@
         "href": "/"
       },
       {
-        "label": "Study Plan",
-        "href": "/study-plan"
+        "label": "Academics",
+        "href": "",
+        "children": [
+          {
+            "label": "About the Program",
+            "href": "/#about"
+          },
+          {
+            "label": "Study Plan",
+            "href": "/study-plan"
+          },
+          {
+            "label": "Lecturers",
+            "href": "/lecturers"
+          }
+        ]
       },
       {
-        "label": "Lecturers",
-        "href": "/lecturers"
-      },
-      {
-        "label": "Achievements",
-        "href": "/achievements"
-      },
-      {
-        "label": "Outstanding",
-        "href": "/students"
-      },
-      {
-        "label": "Projects",
-        "href": "/projects"
+        "label": "Students",
+        "href": "",
+        "children": [
+          {
+            "label": "Achievements",
+            "href": "/achievements"
+          },
+          {
+            "label": "Outstanding Students",
+            "href": "/students"
+          },
+          {
+            "label": "Projects",
+            "href": "/projects"
+          }
+        ]
       },
       {
         "label": "News",
@@ -56,7 +72,7 @@
         "href": "/contact"
       }
     ],
-    "navVersion": 2
+    "navVersion": 3
   },
   "hero": {
     "autoplaySeconds": 6,

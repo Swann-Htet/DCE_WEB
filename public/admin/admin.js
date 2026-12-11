@@ -75,8 +75,10 @@ const SECTIONS = [
       { k: 'facebook', t: 'url', label: 'Facebook' }, { k: 'youtube', t: 'url', label: 'YouTube' }, { k: 'instagram', t: 'url', label: 'Instagram' },
     ] },
     { box: 'Menu', fields: [
-      { k: 'nav', t: 'list', label: 'Navigation links', full: true, itemLabel: x => x.label, newItem: () => ({ label: 'New link', href: '/' }), fields: [
-        { k: 'label', label: 'Label' }, { k: 'href', label: 'Link', hint: 'Page path like /projects, or a full https:// link.' } ] },
+      { k: 'nav', t: 'list', label: 'Navigation links', full: true, itemLabel: x => x.label + ((x.children || []).length ? '  ▾  ' + x.children.map(c => c.label).join(', ') : ''), newItem: () => ({ label: 'New link', href: '/', children: [] }), fields: [
+        { k: 'label', label: 'Label' }, { k: 'href', label: 'Link', hint: 'Page path like /projects, or a full https:// link. Leave empty for a dropdown-only group.' },
+        { k: 'children', t: 'list', label: 'Dropdown links (optional)', full: true, hint: 'Add links here to turn this item into a dropdown menu.', itemLabel: x => x.label, newItem: () => ({ label: 'New link', href: '/' }), fields: [
+          { k: 'label', label: 'Label' }, { k: 'href', label: 'Link' } ] } ] },
     ] },
     { box: 'Footer', fields: [
       { k: 'footerAbout', t: 'textarea', label: 'Footer description', full: true }, { k: 'copyright', label: 'Copyright text', full: true },
@@ -164,9 +166,9 @@ const SECTIONS = [
   ] },
   { key: 'outstanding', label: 'Outstanding Students', icon: 'award', group: 'Pages', view: '/students', idFrom: 'name', fields: [
     { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'subtitle', t: 'textarea', label: 'Subtitle', full: true, rows: 2 },
-    { k: 'frame', t: 'image', label: 'Photo frame overlay (optional)', full: true, hint: 'A transparent PNG frame laid over every student photo, for example a DCE frame from DCE Image Studio (dcestudio.vercel.app). Use a 4:5 portrait frame.' },
+    { k: 'frame', t: 'image', label: 'Photo frame overlay (optional)', full: true, hint: 'A transparent PNG frame laid over every student photo, for example a DCE frame from DCE Image Studio (dcestudio.vercel.app). Use a square (1:1) frame, for example 1080 x 1080.' },
     { k: 'items', t: 'list', label: 'Students', full: true, thumb: 'photo', itemLabel: x => [x.name, x.cohort].filter(Boolean).join('  ·  '), newItem: () => ({ id: '', photo: '', name: 'New student', studentId: '', cohort: '', award: '', achievement: '', description: '', link: '' }), fields: [
-      { k: 'photo', t: 'image', label: 'Photo (portrait 4:5)', full: true, square: true }, { k: 'name', label: 'Full name' }, { k: 'studentId', label: 'Student ID' },
+      { k: 'photo', t: 'image', label: 'Photo (square 1:1)', full: true, square: true }, { k: 'name', label: 'Full name' }, { k: 'studentId', label: 'Student ID' },
       { k: 'cohort', label: 'Cohort / year', hint: 'For example DCE 2022. Used as a filter.' }, { k: 'award', label: 'Award badge', hint: 'Short, for example Grand Prize' },
       { k: 'achievement', label: 'Achievement / honour', full: true }, { k: 'description', t: 'textarea', label: 'Description', full: true }, { k: 'link', t: 'url', label: 'Link (optional)', full: true }, ID('name') ] },
   ] },

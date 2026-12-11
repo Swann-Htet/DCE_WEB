@@ -36,21 +36,31 @@ const empty = (ic, msg) => `<div class="empty">${icon(ic, 36)}<div>${esc(msg)}</
 function brandMark(s) {
   return s.logo ? `<span class="brand-logo"><img src="${url(s.logo)}" alt="${esc(s.shortName || s.name)} logo"></span>` : `<span class="brand-mark">${esc(s.shortName || 'DCE')}</span>`;
 }
+// Menu: a link, or a group with a dropdown of links (children)
+const kids = n => (n.children || []).filter(c => c && c.label);
+const flatNav = nav => (nav || []).flatMap(n => kids(n).length ? kids(n) : (n.href ? [n] : []));
+function navItem(n) {
+  const ch = kids(n);
+  if (!ch.length) return `<a href="${url(n.href)}"${tgt(n.href)}>${esc(n.label)}</a>`;
+  const top = n.href ? `<a class="dd-t" href="${url(n.href)}"${tgt(n.href)} aria-haspopup="true">${esc(n.label)}${icon('chevron-down', 15)}</a>`
+    : `<button type="button" class="dd-t" aria-haspopup="true" aria-expanded="false">${esc(n.label)}${icon('chevron-down', 15)}</button>`;
+  return `<div class="dd">${top}<div class="dd-m">${ch.map(c => `<a href="${url(c.href)}"${tgt(c.href)}>${esc(c.label)}</a>`).join('')}</div></div>`;
+}
 function renderShell() {
   const s = C.site;
   document.title = `${s.name} | ${s.university}`;
   if (s.logo) { const fav = document.querySelector('link[rel=icon]'); fav.href = s.logo; fav.removeAttribute('type'); }
   $('#brand').innerHTML = `${brandMark(s)}<span class="brand-txt"><b>${esc(s.name)}</b><span>${esc(s.university)}</span></span>`;
-  $('#nav').innerHTML = (s.nav || []).map(n => `<a href="${url(n.href)}"${tgt(n.href)}>${esc(n.label)}</a>`).join('');
+  $('#nav').innerHTML = (s.nav || []).map(navItem).join('');
   const ab = $('#applyBtn');
-  ab.href = s.applyUrl || '#'; ab.innerHTML = `${esc(s.applyLabel || 'Apply Now')} ${icon('arrow-right', 16)}`;
+  ab.href = s.applyUrl || '#'; ab.textContent = s.applyLabel || 'Apply Now';
   $('#burger').innerHTML = icon('menu', 22);
   const soc = [['facebook', s.facebook], ['youtube', s.youtube], ['instagram', s.instagram]].filter(x => x[1]);
   $('#footer').innerHTML = `<div class="wrap"><div class="ftr-grid">
     <div><a href="/" class="brand">${brandMark(s)}<span class="brand-txt"><b>${esc(s.name)}</b><span>${esc(s.school)}</span></span></a>
       <p>${esc(s.footerAbout)}</p>
       <div class="social">${soc.map(([k, v]) => `<a href="${url(v)}" target="_blank" rel="noopener" aria-label="${k}">${icon(k, 18)}</a>`).join('')}${s.schoolUrl ? `<a href="${url(s.schoolUrl)}" target="_blank" rel="noopener" aria-label="School website">${icon('globe', 18)}</a>` : ''}</div></div>
-    <div><h4>Explore</h4><ul>${(s.nav || []).map(n => `<li><a href="${url(n.href)}"${tgt(n.href)}>${esc(n.label)}</a></li>`).join('')}${s.officialUrl ? `<li><a href="${url(s.officialUrl)}" target="_blank" rel="noopener">Official program page</a></li>` : ''}</ul></div>
+    <div><h4>Explore</h4><ul>${flatNav(s.nav).map(n => `<li><a href="${url(n.href)}"${tgt(n.href)}>${esc(n.label)}</a></li>`).join('')}${s.officialUrl ? `<li><a href="${url(s.officialUrl)}" target="_blank" rel="noopener">Official program page</a></li>` : ''}</ul></div>
     <div><h4>Contact</h4><div class="contact-list">
       ${s.address ? `<div>${icon('map-pin', 18)}<span>${esc(s.address)}</span></div>` : ''}
       ${s.phone ? `<div>${icon('phone', 18)}<span>${esc(s.phone)}</span></div>` : ''}
@@ -60,9 +70,10 @@ function renderShell() {
 }
 function markNav(path) {
   document.querySelectorAll('#nav a').forEach(a => {
-    const h = a.getAttribute('href');
-    a.classList.toggle('on', h === '/' ? path === '/' : path.startsWith(h));
+    const h = a.getAttribute('href') || '';
+    a.classList.toggle('on', h.startsWith('/') && !h.includes('#') && (h === '/' ? path === '/' : path.startsWith(h)));
   });
+  document.querySelectorAll('#nav .dd').forEach(d => { d.classList.toggle('on', !!d.querySelector('.dd-m a.on')); d.classList.remove('open'); });
 }
 
 // ---------- home ----------
@@ -525,6 +536,13 @@ document.addEventListener('click', e => {
   render();
 });
 window.addEventListener('popstate', render);
+$('#nav').addEventListener('click', e => {
+  const t = e.target.closest('.dd-t');
+  if (t && t.tagName === 'BUTTON') { const d = t.parentElement, o = !d.classList.contains('open'); document.querySelectorAll('#nav .dd.open').forEach(x => x.classList.remove('open')); d.classList.toggle('open', o); t.setAttribute('aria-expanded', o); return; }
+  if (e.target.closest('.dd-m a, #nav > a')) { $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded', false); }
+});
+document.addEventListener('click', e => { if (!e.target.closest('#nav .dd')) document.querySelectorAll('#nav .dd.open').forEach(x => x.classList.remove('open')); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('#nav .dd.open').forEach(x => x.classList.remove('open')); });
 $('#burger').addEventListener('click', () => { const n = $('#nav'); n.classList.toggle('open'); $('#burger').setAttribute('aria-expanded', n.classList.contains('open')); });
 
 fetch('/api/content').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(d => { C = d; renderShell(); render(); })
