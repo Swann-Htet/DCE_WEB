@@ -1,0 +1,15 @@
+{
+  "name": "dce-mfu-website",
+  "version": "1.0.0",
+  "description": "Digital and Communication Engineering (MFU) website with admin panel",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongodb": "^6.22.0"
+  }
+}

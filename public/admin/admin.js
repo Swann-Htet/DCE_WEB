@@ -1,0 +1,514 @@
+// DCE admin panel: schema-driven editor for every section of /api/content
+const root = document.getElementById('root');
+let CONTENT = null, DRAFT = null, CUR = null, USER = null;
+
+// ---------- tiny DOM helper ----------
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in attrs || {}) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(9)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c));
+  return el;
+}
+const I = (n, s = 18) => h('span', { html: icon(n, s), style: 'display:inline-flex' });
+const clone = o => JSON.parse(JSON.stringify(o));
+const slug = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+function toast(msg, ok = true) {
+  const t = document.getElementById('toast');
+  t.className = 'toast show ' + (ok ? 'ok' : 'bad');
+  t.innerHTML = icon(ok ? 'check' : 'x', 18) + '<span></span>';
+  t.lastChild.textContent = msg;
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2800);
+}
+async function api(path, opts = {}) {
+  const r = await fetch(path, { credentials: 'same-origin', ...opts, headers: { ...(opts.body && !(opts.body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) } });
+  const data = r.headers.get('content-type')?.includes('json') ? await r.json() : null;
+  if (r.status === 401 && path !== '/api/login') { USER = null; renderLogin('Your session has expired. Please sign in again.'); throw new Error('Not signed in'); }
+  if (!r.ok) throw new Error((data && data.error) || 'Request failed (' + r.status + ')');
+  return data;
+}
+
+// ---------- schemas ----------
+const ICON_NAMES = Object.keys(ICONS);
+const BANNER = [
+  { k: 'image', t: 'image', label: 'Banner image', hint: 'Wide image, about 1920 x 900 px.' },
+  { k: 'eyebrow', label: 'Small label above title' },
+  { k: 'title', label: 'Title' },
+  { k: 'subtitle', t: 'textarea', label: 'Subtitle', full: true },
+];
+const ID = (from) => ({ k: 'id', label: 'URL slug', hint: `Used in the page address. Left empty, it is made from the ${from}.` });
+
+const SECTIONS = [
+  { key: 'dashboard', label: 'Dashboard', icon: 'layout', group: 'General', custom: renderDashboard },
+  { key: 'site', label: 'Site & Contact', icon: 'settings', group: 'General', view: '/contact', fields: [
+    { box: 'Identity', fields: [
+      { k: 'name', label: 'Program name (English)' }, { k: 'nameTh', label: 'Program name (Thai)' },
+      { k: 'shortName', label: 'Short name / logo text', hint: 'Shown in the logo box when no logo image is set.' }, { k: 'degree', label: 'Degree name' },
+      { k: 'school', label: 'School' }, { k: 'university', label: 'University' },
+      { k: 'logo', t: 'image', label: 'Logo image (optional)', square: true, full: true },
+      { k: 'tagline', t: 'textarea', label: 'Tagline', full: true },
+    ] },
+    { box: 'Contact', fields: [
+      { k: 'address', t: 'textarea', label: 'Address', full: true }, { k: 'phone', label: 'Phone' }, { k: 'email', label: 'Email' },
+      { k: 'officeHours', label: 'Office hours' }, { k: 'mapEmbedUrl', t: 'url', label: 'Google Maps embed URL', hint: 'Google Maps > Share > Embed a map > copy the src link.' },
+    ] },
+    { box: 'Links', fields: [
+      { k: 'applyLabel', label: 'Apply button text' }, { k: 'applyUrl', t: 'url', label: 'Apply button link' },
+      { k: 'officialUrl', t: 'url', label: 'Official program page' }, { k: 'schoolUrl', t: 'url', label: 'School website' },
+      { k: 'facebook', t: 'url', label: 'Facebook' }, { k: 'youtube', t: 'url', label: 'YouTube' }, { k: 'instagram', t: 'url', label: 'Instagram' },
+    ] },
+    { box: 'Menu', fields: [
+      { k: 'nav', t: 'list', label: 'Navigation links', full: true, itemLabel: x => x.label, newItem: () => ({ label: 'New link', href: '/' }), fields: [
+        { k: 'label', label: 'Label' }, { k: 'href', label: 'Link', hint: 'Page path like /projects, or a full https:// link.' } ] },
+    ] },
+    { box: 'Footer', fields: [
+      { k: 'footerAbout', t: 'textarea', label: 'Footer description', full: true }, { k: 'copyright', label: 'Copyright text', full: true },
+    ] },
+  ] },
+
+  { key: 'hero', label: 'Home Banners', icon: 'image', group: 'Home page', view: '/', fields: [
+    { k: 'autoplaySeconds', t: 'number', label: 'Seconds per slide' },
+    { k: 'slides', t: 'list', label: 'Banner slides', full: true, open: true, thumb: 'image', itemLabel: x => x.title, newItem: () => ({ image: '/assets/banner-1.svg', eyebrow: '', title: 'New slide', subtitle: '', primaryLabel: '', primaryLink: '', secondaryLabel: '', secondaryLink: '' }), fields: [
+      ...BANNER,
+      { k: 'primaryLabel', label: 'Main button text' }, { k: 'primaryLink', label: 'Main button link' },
+      { k: 'secondaryLabel', label: 'Second button text' }, { k: 'secondaryLink', label: 'Second button link' } ] },
+  ] },
+  { key: 'overview', label: 'About & Key Facts', icon: 'book', group: 'Home page', view: '/', fields: [
+    { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'body', t: 'textarea', label: 'Text', full: true, rows: 7 },
+    { k: 'image', t: 'image', label: 'Image', full: true },
+    { k: 'facts', t: 'list', label: 'Key facts (strip under banner)', full: true, itemLabel: x => `${x.label}: ${x.value}`, newItem: () => ({ label: 'Label', value: 'Value' }), fields: [{ k: 'label', label: 'Label' }, { k: 'value', label: 'Value' }] },
+  ] },
+  { key: 'highlights', label: 'Highlights', icon: 'zap', group: 'Home page', view: '/', fields: [
+    { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' },
+    { k: 'items', t: 'list', label: 'Highlights', full: true, itemLabel: x => x.title, iconKey: 'icon', newItem: () => ({ icon: 'layers', title: 'New highlight', text: '' }), fields: [{ k: 'icon', t: 'icon', label: 'Icon' }, { k: 'title', label: 'Title' }, { k: 'text', t: 'textarea', label: 'Text', full: true }] },
+  ] },
+  { key: 'curriculum', label: 'Curriculum Structure', icon: 'layers', group: 'Home page', view: '/', fields: [
+    { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'note', t: 'textarea', label: 'Note', full: true },
+    { k: 'items', t: 'list', label: 'Credit categories', full: true, itemLabel: x => `${x.label} (${x.credits} cr.)`, newItem: () => ({ label: 'Category', credits: 3 }), fields: [{ k: 'label', label: 'Category' }, { k: 'credits', t: 'number', label: 'Credits' }] },
+  ] },
+  { key: 'careers', label: 'Career Outcomes', icon: 'briefcase', group: 'Home page', view: '/', fields: [
+    { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'subtitle', t: 'textarea', label: 'Subtitle', full: true },
+    { k: 'items', t: 'list', label: 'Careers', full: true, itemLabel: x => x.title, iconKey: 'icon', newItem: () => ({ icon: 'briefcase', title: 'New career', titleTh: '' }), fields: [{ k: 'icon', t: 'icon', label: 'Icon' }, { k: 'title', label: 'Title (English)' }, { k: 'titleTh', label: 'Title (Thai)' }] },
+  ] },
+  { key: 'facilities', label: 'Labs & Facilities', icon: 'flask', group: 'Home page', view: '/', fields: [
+    { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'subtitle', t: 'textarea', label: 'Subtitle', full: true },
+    { k: 'items', t: 'list', label: 'Facilities', full: true, thumb: 'image', itemLabel: x => x.title, newItem: () => ({ image: '', title: 'New lab', text: '' }), fields: [{ k: 'image', t: 'image', label: 'Photo', full: true }, { k: 'title', label: 'Name' }, { k: 'text', t: 'textarea', label: 'Description', full: true }] },
+  ] },
+  { key: 'admission', label: 'Admission', icon: 'graduation', group: 'Home page', view: '/', fields: [
+    { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'body', t: 'textarea', label: 'Text', full: true },
+    { k: 'ctaLabel', label: 'Button text' }, { k: 'ctaLink', t: 'url', label: 'Button link' },
+    { k: 'steps', t: 'list', label: 'Steps', full: true, itemLabel: x => x.title, newItem: () => ({ title: 'New step', text: '' }), fields: [{ k: 'title', label: 'Title' }, { k: 'text', t: 'textarea', label: 'Text', full: true }] },
+  ] },
+  { key: 'faq', label: 'FAQ', icon: 'help', group: 'Home page', view: '/', fields: [
+    { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' },
+    { k: 'items', t: 'list', label: 'Questions', full: true, itemLabel: x => x.q, newItem: () => ({ q: 'New question?', a: '' }), fields: [{ k: 'q', label: 'Question', full: true }, { k: 'a', t: 'textarea', label: 'Answer', full: true }] },
+  ] },
+
+  { key: 'pageBanners', label: 'Page Banners', icon: 'image', group: 'Pages', fields: [
+    ['studyPlan', 'Study Plan page', '/study-plan'], ['lecturers', 'Lecturers page', '/lecturers'], ['achievements', 'Achievements page', '/achievements'],
+    ['projects', 'Projects page', '/projects'], ['news', 'News page', '/news'], ['contact', 'Contact page', '/contact'],
+  ].map(([k, label]) => ({ k, t: 'group', box: label, fields: BANNER })) },
+  { key: 'studyPlan', label: 'Study Plan', icon: 'calendar', group: 'Pages', view: '/study-plan', fields: [
+    { k: 'intro', t: 'textarea', label: 'Intro text', full: true }, { k: 'note', t: 'textarea', label: 'Note box', full: true },
+    { k: 'years', t: 'list', label: 'Years', full: true, open: true, itemLabel: x => `${x.year} · ${(x.semesters || []).reduce((a, s) => a + (s.courses || []).length, 0)} courses`, newItem: () => ({ year: 'Year ' + ((DRAFT.years || []).length + 1), semesters: [{ name: 'First Semester', courses: [] }, { name: 'Second Semester', courses: [] }] }), fields: [
+      { k: 'year', label: 'Year title', full: true },
+      { k: 'semesters', t: 'list', label: 'Semesters', full: true, itemLabel: x => `${x.name} · ${(x.courses || []).length} courses`, newItem: () => ({ name: 'Summer', courses: [] }), fields: [
+        { k: 'name', label: 'Semester name', full: true },
+        { k: 'courses', t: 'list', label: 'Courses', full: true, itemLabel: x => `${x.code}  ${x.name}`, newItem: () => ({ code: '', name: 'New course', credit: '3 (3-0-6)', link: '', note: '' }),
+          extra: [{ label: 'Paste from registrar', icon: 'copy', run: pasteCourses }], fields: [
+          { k: 'code', label: 'Course code' }, { k: 'credit', label: 'Credit', hint: 'For example 3 (3-0-6)' },
+          { k: 'name', label: 'Course name', full: true }, { k: 'link', t: 'url', label: 'Course info link', full: true },
+          { k: 'note', t: 'textarea', label: 'Equivalent courses / notes', full: true, rows: 3 } ] } ] } ] },
+  ] },
+  { key: 'lecturers', label: 'Lecturers', icon: 'users', group: 'Pages', view: '/lecturers', idFrom: 'name', fields: [
+    { k: 'items', t: 'list', label: 'Lecturer profiles', full: true, thumb: 'photo', itemLabel: x => [x.academicTitle, x.name].filter(Boolean).join(' '),
+      newItem: () => ({ id: '', photo: '', name: 'New Lecturer', academicTitle: '', position: '', email: '', office: '', website: '', bio: '', specializations: [], publications: [] }), fields: [
+      { k: 'photo', t: 'image', label: 'Photo', square: true, full: true, hint: 'Square photo works best.' },
+      { k: 'academicTitle', label: 'Academic title', hint: 'For example Asst. Prof. Dr.' }, { k: 'name', label: 'Full name' },
+      { k: 'position', label: 'Position (optional)', hint: 'For example Program Chair' }, { k: 'email', label: 'Email' },
+      { k: 'office', label: 'Office' }, { k: 'website', t: 'url', label: 'Website / Google Scholar' },
+      { k: 'specializations', t: 'tags', label: 'Specialization', full: true, hint: 'Type and press Enter to add.' },
+      { k: 'bio', t: 'textarea', label: 'Short biography', full: true },
+      { k: 'publications', t: 'list', label: 'Publications', full: true, itemLabel: x => `${x.year ? '[' + x.year + '] ' : ''}${x.title}`, newItem: () => ({ title: '', link: '', year: String(new Date().getFullYear()) }), fields: [
+        { k: 'title', label: 'Publication name', full: true }, { k: 'link', t: 'url', label: 'Web link' }, { k: 'year', label: 'Year' } ] },
+      ID('name') ] },
+  ] },
+  { key: 'achievements', label: 'Student Achievements', icon: 'trophy', group: 'Pages', view: '/achievements', idFrom: 'title', fields: [
+    { k: 'items', t: 'list', label: 'Achievements', full: true, thumb: 'image', itemLabel: x => x.title, newItem: () => ({ id: '', image: '', title: 'New achievement', award: '', event: '', date: new Date().toISOString().slice(0, 10), students: '', advisor: '', description: '', link: '' }), fields: [
+      { k: 'image', t: 'image', label: 'Photo', full: true }, { k: 'title', label: 'Title', full: true },
+      { k: 'award', label: 'Award', hint: 'For example 1st Place, Gold Medal' }, { k: 'event', label: 'Competition / event' },
+      { k: 'date', t: 'date', label: 'Date' }, { k: 'students', label: 'Students' }, { k: 'advisor', label: 'Advisor' }, { k: 'link', t: 'url', label: 'Link (optional)' },
+      { k: 'description', t: 'textarea', label: 'Description', full: true }, ID('title') ] },
+  ] },
+  { key: 'projects', label: 'Project Showcase', icon: 'folder', group: 'Pages', view: '/projects', idFrom: 'title', fields: [
+    { k: 'items', t: 'list', label: 'Projects', full: true, thumb: 'image', itemLabel: x => `${x.title}${x.year ? ' (' + x.year + ')' : ''}`, newItem: () => ({ id: '', image: '', title: 'New project', year: String(new Date().getFullYear()), category: '', team: '', advisor: '', summary: '', description: '', tags: [], links: [] }), fields: [
+      { k: 'image', t: 'image', label: 'Cover image', full: true }, { k: 'title', label: 'Title', full: true },
+      { k: 'year', label: 'Year' }, { k: 'category', label: 'Category', hint: 'Used as a filter, for example IoT, Network, Security' },
+      { k: 'team', label: 'Team members' }, { k: 'advisor', label: 'Advisor' },
+      { k: 'summary', t: 'textarea', label: 'Short summary (card)', full: true, rows: 2 }, { k: 'description', t: 'textarea', label: 'Full description', full: true, rows: 7 },
+      { k: 'tags', t: 'tags', label: 'Tags', full: true },
+      { k: 'links', t: 'list', label: 'Links', full: true, itemLabel: x => x.label || x.url, newItem: () => ({ label: 'Video', url: '' }), fields: [{ k: 'label', label: 'Label' }, { k: 'url', t: 'url', label: 'URL' }] },
+      ID('title') ] },
+  ] },
+  { key: 'news', label: 'News', icon: 'newspaper', group: 'Pages', view: '/news', idFrom: 'title', fields: [
+    { k: 'items', t: 'list', label: 'News posts', full: true, thumb: 'image', itemLabel: x => `${x.date || ''}  ${x.title}`, newItem: () => ({ id: '', date: new Date().toISOString().slice(0, 10), image: '', title: 'New post', summary: '', body: '', link: '' }), fields: [
+      { k: 'image', t: 'image', label: 'Cover image', full: true }, { k: 'title', label: 'Title', full: true }, { k: 'date', t: 'date', label: 'Date' }, { k: 'link', t: 'url', label: 'External link (optional)' },
+      { k: 'summary', t: 'textarea', label: 'Summary', full: true, rows: 2 }, { k: 'body', t: 'textarea', label: 'Full text', full: true, rows: 8 }, ID('title') ] },
+  ] },
+
+  { key: 'media', label: 'Media Library', icon: 'image', group: 'Tools', custom: renderMedia },
+  { key: 'account', label: 'Account & Backup', icon: 'lock', group: 'Tools', custom: renderAccount },
+];
+const byKey = k => SECTIONS.find(s => s.key === k);
+
+// ---------- field renderers ----------
+let onDirty = () => {};
+function field(obj, def) {
+  const set = v => { obj[def.k] = v; onDirty(); };
+  const val = obj[def.k];
+  const wrap = (...kids) => h('div', { class: 'f' + (def.full || ['textarea', 'list', 'image', 'tags'].includes(def.t) && def.full !== false ? ' full' : '') }, kids);
+  const label = def.label ? h('label', {}, def.label) : null;
+  const hint = def.hint ? h('div', { class: 'hint' }, def.hint) : null;
+  switch (def.t) {
+    case 'textarea': return wrap(label, h('textarea', { rows: def.rows || 4, value: val ?? '', oninput: e => set(e.target.value) }), hint);
+    case 'number': return wrap(label, h('input', { type: 'number', value: val ?? '', oninput: e => set(e.target.value === '' ? '' : +e.target.value) }), hint);
+    case 'date': return wrap(label, h('input', { type: 'date', value: val ?? '', oninput: e => set(e.target.value) }), hint);
+    case 'url': return wrap(label, h('input', { type: 'text', inputmode: 'url', placeholder: 'https://', value: val ?? '', oninput: e => set(e.target.value) }), hint);
+    case 'image': return wrap(label, imageField(val, set, def), hint);
+    case 'icon': return wrap(label, iconField(val, set), hint);
+    case 'tags': return wrap(label, tagsField(Array.isArray(val) ? val : [], set), hint);
+    case 'list': return h('div', { class: 'f full' }, listField(obj, def));
+    case 'group': return h('div', { class: 'f full' }, h('div', { class: 'item open' }, h('div', { class: 'item-b', style: 'display:block;border:0' }, h('div', { class: 'sublabel' }, def.box), fieldsGrid(obj[def.k] ||= {}, def.fields))));
+    default: return wrap(label, h('input', { type: 'text', value: val ?? '', oninput: e => set(e.target.value) }), hint);
+  }
+}
+function fieldsGrid(obj, defs) {
+  return h('div', { class: 'fields' }, defs.map(d => field(obj, d)));
+}
+function imageField(val, set, def) {
+  const pv = h('div', { class: 'pv' + (def.square ? ' sq' : '') });
+  const inp = h('input', { type: 'text', placeholder: 'Image URL or upload', value: val || '' });
+  const paint = v => { pv.innerHTML = ''; pv.append(v ? h('img', { src: v, alt: '' }) : I('image', 26)); };
+  paint(val);
+  inp.oninput = () => { set(inp.value); paint(inp.value); };
+  const choose = v => { inp.value = v; set(v); paint(v); };
+  const file = h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { toast('Uploading...'); choose((await uploadImage(f)).url); toast('Image uploaded'); } catch (err) { toast(err.message, false); }
+    e.target.value = '';
+  } });
+  return h('div', { class: 'imgf' }, pv, h('div', { class: 'ctl' }, inp, h('div', { class: 'row' },
+    h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => file.click() }, I('upload', 16), 'Upload'),
+    h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => pickMedia(choose) }, I('image', 16), 'Library'),
+    val !== '' ? h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => choose('') }, I('x', 16), 'Remove') : null, file)));
+}
+function iconField(val, set) {
+  const cur = h('div', { class: 'cur', html: icon(val || 'layers', 22) });
+  const btn = h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => {
+    const grid = h('div', { class: 'icgrid' }, ICON_NAMES.map(n => h('button', { type: 'button', class: n === val ? 'on' : '', onclick: () => { val = n; set(n); cur.innerHTML = icon(n, 22); btn.lastChild.textContent = n; close(); } }, I(n, 22), n)));
+    const close = modal('Choose an icon', grid);
+  } }, 'Change ', h('span', {}, val || 'layers'));
+  return h('div', { class: 'icsel' }, cur, btn);
+}
+function tagsField(arr, set) {
+  const box = h('div', { class: 'tags' });
+  const inp = h('input', { type: 'text', placeholder: 'Add and press Enter' });
+  const draw = () => {
+    box.innerHTML = '';
+    arr.forEach((t, i) => box.append(h('span', { class: 'tag' }, t, h('button', { type: 'button', 'aria-label': 'Remove ' + t, onclick: () => { arr.splice(i, 1); set(arr); draw(); } }, I('x', 12)))));
+    box.append(inp);
+  };
+  const add = () => { inp.value.split(',').map(s => s.trim()).filter(Boolean).forEach(v => { if (!arr.includes(v)) arr.push(v); }); inp.value = ''; set(arr); draw(); inp.focus(); };
+  inp.onkeydown = e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(); } else if (e.key === 'Backspace' && !inp.value && arr.length) { arr.pop(); set(arr); draw(); inp.focus(); } };
+  inp.onblur = () => inp.value.trim() && add();
+  box.onclick = e => e.target === box && inp.focus();
+  draw();
+  return box;
+}
+function listField(obj, def) {
+  if (!Array.isArray(obj[def.k])) obj[def.k] = [];
+  const arr = obj[def.k];
+  const holder = h('div');
+  const openSet = new WeakSet();
+  if (def.open && arr.length <= 6) arr.forEach(x => openSet.add(x));
+  const draw = () => {
+    holder.innerHTML = '';
+    holder.append(h('div', { class: 'sublabel' }, def.label, h('span', { class: 'count' }, `${arr.length} item${arr.length === 1 ? '' : 's'}`)));
+    const list = h('div', { class: 'list' });
+    arr.forEach((it, i) => {
+      if (it === null || typeof it !== 'object') return;
+      const title = h('span', { class: 't' }, (def.itemLabel && def.itemLabel(it)) || `Item ${i + 1}`);
+      const item = h('div', { class: 'item' + (openSet.has(it) ? ' open' : '') });
+      const stop = fn => e => { e.stopPropagation(); fn(); };
+      const head = h('div', { class: 'item-h', onclick: () => { item.classList.toggle('open'); item.classList.contains('open') ? openSet.add(it) : openSet.delete(it); } },
+        I('chevron-right', 16), h('span', { class: 'n' }, String(i + 1).padStart(2, '0')),
+        def.thumb ? h('span', { class: 'thumb', style: it[def.thumb] ? `background-image:url('${String(it[def.thumb]).replace(/'/g, '%27')}')` : '' }) : null,
+        def.iconKey ? I(it[def.iconKey] || 'layers', 18) : null, title,
+        h('button', { type: 'button', class: 'ibtn', title: 'Move up', disabled: i === 0, onclick: stop(() => { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; onDirty(); draw(); }) }, I('chevron-up', 16)),
+        h('button', { type: 'button', class: 'ibtn', title: 'Move down', disabled: i === arr.length - 1, onclick: stop(() => { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; onDirty(); draw(); }) }, I('chevron-down', 16)),
+        h('button', { type: 'button', class: 'ibtn', title: 'Duplicate', onclick: stop(() => { const c = clone(it); if ('id' in c) c.id = ''; arr.splice(i + 1, 0, c); openSet.add(c); onDirty(); draw(); }) }, I('copy', 16)),
+        h('button', { type: 'button', class: 'ibtn del', title: 'Delete', onclick: stop(() => { if (confirm(`Delete "${title.textContent}"?`)) { arr.splice(i, 1); onDirty(); draw(); } }) }, I('trash', 16)));
+      head.firstChild.classList.add('chev');
+      const body = h('div', { class: 'item-b' });
+      const refreshTitle = () => { title.textContent = (def.itemLabel && def.itemLabel(it)) || `Item ${i + 1}`; if (def.thumb) head.querySelector('.thumb').style.backgroundImage = it[def.thumb] ? `url('${String(it[def.thumb]).replace(/'/g, '%27')}')` : ''; };
+      body.addEventListener('input', refreshTitle); body.addEventListener('click', () => setTimeout(refreshTitle, 0)); body.addEventListener('change', refreshTitle);
+      body.append(fieldsGrid(it, def.fields));
+      item.append(head, body);
+      list.append(item);
+    });
+    holder.append(list, h('div', { class: 'list-f' },
+      h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => { const n = def.newItem ? def.newItem() : {}; arr.push(n); openSet.add(n); onDirty(); draw(); } }, I('plus', 16), 'Add'),
+      (def.extra || []).map(x => h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => x.run(arr, draw) }, I(x.icon, 16), x.label))));
+  };
+  draw();
+  return holder;
+}
+
+// ---------- study plan: paste from the MFU registrar page ----------
+function parseRegistrar(text) {
+  const out = []; let cur = null;
+  const credRe = /^\d+(\.\d+)?\s*\(\s*\d+\s*-\s*\d+\s*-\s*\d+\s*\)$/;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\t/g, ' ').trim();
+    if (!line) continue;
+    const m = line.match(/^\[?(\d{6,8})\]?(?:\((https?:\/\/[^)\s]+)\))?$/);
+    if (m) { cur = { code: m[1], name: '', credit: '', link: m[2] || '', note: '' }; continue; }
+    if (!cur) continue;
+    if (!cur.name) { cur.name = line; continue; }
+    if (credRe.test(line)) { cur.credit = line; cur.note = cur.note.trim(); out.push(cur); cur = null; continue; }
+    cur.note += (cur.note ? '\n' : '') + line;
+  }
+  return out;
+}
+function pasteCourses(arr, redraw) {
+  const ta = h('textarea', { rows: 14, placeholder: 'Copy the course table from reg.mfu.ac.th and paste it here.\n\n10061001\nEnglish for Communication 1\n     E2 : 1006134 English for Communication 1   3 (3-0-6)\n3 (3-0-6)' });
+  const info = h('div', { class: 'hint', style: 'margin-top:8px' }, 'Each course: code line, name line, optional equivalent lines, then the credit line. Markdown links like [10061001](https://...) keep their link.');
+  const mode = h('select', {}, h('option', { value: 'append' }, 'Add to existing courses'), h('option', { value: 'replace' }, 'Replace existing courses'));
+  const close = modal('Paste courses from registrar', h('div', {}, ta, info, h('div', { style: 'margin-top:14px;max-width:280px' }, mode)), [
+    h('button', { type: 'button', class: 'btn btn-acc', onclick: () => {
+      const cs = parseRegistrar(ta.value);
+      if (!cs.length) return toast('No courses found in the pasted text', false);
+      if (mode.value === 'replace') arr.splice(0, arr.length);
+      arr.push(...cs); onDirty(); redraw(); close(); toast(`${cs.length} course${cs.length === 1 ? '' : 's'} added`);
+    } }, I('plus', 16), 'Import courses')]);
+}
+
+// ---------- uploads / media ----------
+async function uploadImage(file) {
+  let blob = file, type = file.type;
+  if (!/^image\//.test(type)) throw new Error('Choose an image file');
+  if (/^image\/(jpeg|png|webp)$/.test(type)) {
+    const bmp = await createImageBitmap(file);
+    const max = 2000, scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    if (scale < 1 || file.size > 1.5e6) {
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      blob = await new Promise(r => c.toBlob(r, 'image/webp', 0.85)); type = 'image/webp';
+    }
+  }
+  if (blob.size > 4 * 1024 * 1024) throw new Error('Image is larger than 4 MB after compression');
+  return api('/api/media', { method: 'POST', body: blob, headers: { 'Content-Type': type, 'X-Filename': encodeURIComponent(file.name).slice(0, 180) } });
+}
+async function pickMedia(choose) {
+  const body = h('div', {}, h('div', { class: 'spin' }));
+  const close = modal('Media library', body);
+  try {
+    const items = await api('/api/media');
+    const assets = ['/assets/banner-1.svg', '/assets/banner-2.svg', '/assets/banner-3.svg', '/assets/banner-page.svg'].map(url => ({ url, name: url.split('/').pop() }));
+    body.innerHTML = '';
+    body.append(h('div', { class: 'mgrid' }, [...items, ...assets].map(m => h('div', { class: 'mtile pick', onclick: () => { choose(m.url); close(); } }, h('img', { src: m.url, alt: '', loading: 'lazy' }), h('div', { class: 'cap' }, h('span', {}, decodeURIComponent(m.name || '')))))));
+  } catch (e) { body.textContent = e.message; }
+}
+function modal(title, content, footer) {
+  const m = h('div', { class: 'modal', onclick: e => e.target === m && close() },
+    h('div', { class: 'modal-c', role: 'dialog', 'aria-label': title },
+      h('div', { class: 'modal-h' }, h('h3', {}, title), h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Close', onclick: () => close() }, I('x'))),
+      h('div', { class: 'modal-b' }, content), footer ? h('div', { class: 'modal-f' }, footer) : null));
+  const esc = e => e.key === 'Escape' && close();
+  const close = () => { m.remove(); document.removeEventListener('keydown', esc); };
+  document.addEventListener('keydown', esc);
+  document.body.append(m);
+  return close;
+}
+
+// ---------- custom pages ----------
+function renderDashboard(c) {
+  const n = k => (CONTENT[k]?.items || []).length;
+  const courses = (CONTENT.studyPlan.years || []).reduce((a, y) => a + (y.semesters || []).reduce((b, s) => b + (s.courses || []).length, 0), 0);
+  const tile = (k, label, ic, count) => h('a', { href: '#' + k }, I(ic, 22), h('span', { class: 'k' }, String(count)), h('span', {}, label));
+  c.append(
+    h('div', { class: 'box' }, h('h2', {}, `Welcome, ${USER}`), h('p', { class: 'hint', style: 'margin:6px 0 0' }, 'Pick a section on the left to edit it. Changes go live on the public site as soon as you press Save.')),
+    h('div', { class: 'dash' },
+      tile('hero', 'Home banner slides', 'image', (CONTENT.hero.slides || []).length), tile('studyPlan', 'Courses in study plan', 'calendar', courses),
+      tile('lecturers', 'Lecturers', 'users', n('lecturers')), tile('achievements', 'Achievements', 'trophy', n('achievements')),
+      tile('projects', 'Projects', 'folder', n('projects')), tile('news', 'News posts', 'newspaper', n('news'))),
+    h('div', { class: 'box', style: 'margin-top:20px' }, h('h2', {}, 'Tips'), h('ul', { class: 'hint', style: 'margin:10px 0 0;padding-left:18px;line-height:1.9' },
+      h('li', {}, 'Images are compressed in your browser before upload and stored in the database.'),
+      h('li', {}, 'Emoji are removed automatically when you save. Pick icons from the icon list instead.'),
+      h('li', {}, 'In Study Plan, use "Paste from registrar" to import a semester copied from reg.mfu.ac.th.'),
+      h('li', {}, 'Export a backup from Account & Backup before large changes.'))));
+}
+async function renderMedia(c) {
+  const grid = h('div', { class: 'mgrid' }, h('div', { class: 'spin' }));
+  const file = h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: async e => {
+    for (const f of e.target.files) { try { await uploadImage(f); } catch (err) { toast(f.name + ': ' + err.message, false); } }
+    toast('Upload finished'); e.target.value = ''; load();
+  } });
+  c.append(h('div', { class: 'box' }, h('h2', {}, 'Uploaded images'), h('p', { class: 'hint' }, 'All images uploaded from the admin panel. Deleting an image breaks any page that still uses it.'),
+    h('div', { style: 'margin-bottom:16px' }, h('button', { class: 'btn btn-acc', onclick: () => file.click() }, I('upload', 16), 'Upload images'), file), grid));
+  async function load() {
+    try {
+      const items = await api('/api/media');
+      grid.innerHTML = '';
+      if (!items.length) grid.append(h('div', { class: 'hint' }, 'No uploads yet.'));
+      items.forEach(m => grid.append(h('div', { class: 'mtile' }, h('img', { src: m.url, alt: '', loading: 'lazy' }), h('div', { class: 'cap' },
+        h('span', { title: decodeURIComponent(m.name || '') }, decodeURIComponent(m.name || '') || 'image'),
+        h('span', { style: 'display:flex' },
+          h('button', { class: 'ibtn', title: 'Copy URL', onclick: () => { navigator.clipboard.writeText(m.url); toast('URL copied'); } }, I('link', 15)),
+          h('button', { class: 'ibtn del', title: 'Delete', onclick: async () => { if (!confirm('Delete this image permanently?')) return; await api(m.url, { method: 'DELETE' }); toast('Image deleted'); load(); } }, I('trash', 15)))))));
+    } catch (e) { grid.textContent = e.message; }
+  }
+  load();
+}
+function renderAccount(c) {
+  const f = { username: USER, current: '', next: '', confirm: '' };
+  const inp = (k, label, type = 'password') => h('div', { class: 'f' }, h('label', {}, label), h('input', { type, value: f[k], autocomplete: k === 'current' ? 'current-password' : k === 'username' ? 'username' : 'new-password', oninput: e => f[k] = e.target.value }));
+  c.append(h('form', { class: 'box', onsubmit: async e => {
+    e.preventDefault();
+    if (f.next !== f.confirm) return toast('New passwords do not match', false);
+    try { await api('/api/password', { method: 'POST', body: JSON.stringify({ current: f.current, next: f.next, username: f.username }) }); USER = f.username; toast('Account updated'); go('account'); } catch (err) { toast(err.message, false); }
+  } }, h('h2', {}, 'Admin account'), h('p', { class: 'hint' }, 'Change the username and password used to sign in. Other signed-in sessions will be signed out.'),
+    h('div', { class: 'fields' }, inp('username', 'Username', 'text'), inp('current', 'Current password'), inp('next', 'New password (min 8 characters)'), inp('confirm', 'Confirm new password')),
+    h('div', { style: 'margin-top:18px' }, h('button', { class: 'btn btn-acc' }, I('save', 16), 'Update account'))));
+  const imp = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try { const data = JSON.parse(await file.text()); if (!confirm('Replace all site content with this backup?')) return; await api('/api/import', { method: 'POST', body: JSON.stringify(data) }); await loadContent(); toast('Backup restored'); } catch (err) { toast(err.message, false); }
+    e.target.value = '';
+  } });
+  c.append(h('div', { class: 'box' }, h('h2', {}, 'Backup'), h('p', { class: 'hint' }, 'Download all text content as a JSON file, or restore from one. Uploaded images stay in the database and are not part of the file.'),
+    h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },
+      h('a', { class: 'btn btn-g', href: '/api/export', download: 'dce-content-backup.json' }, I('download', 16), 'Export backup'),
+      h('button', { class: 'btn btn-g', onclick: () => imp.click() }, I('upload', 16), 'Import backup'), imp)));
+  c.append(h('div', { class: 'box' }, h('h2', {}, 'Reset content'), h('p', { class: 'hint' }, 'Restore every section to the original starter content. Uploaded images are kept.'),
+    h('button', { class: 'btn btn-d', onclick: async () => {
+      if (prompt('Type RESET to restore all content to the starter version.') !== 'RESET') return;
+      try { await api('/api/reset', { method: 'POST' }); await loadContent(); toast('Content reset'); } catch (err) { toast(err.message, false); }
+    } }, I('refresh', 16), 'Reset all content')));
+}
+
+// ---------- shell ----------
+function isDirty() { return CUR && DRAFT && JSON.stringify(DRAFT) !== JSON.stringify(CONTENT[CUR]); }
+window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('hashchange', () => { const k = location.hash.slice(1) || 'dashboard'; if (k !== CUR) go(k); });
+window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); } });
+
+function fillIds(sec, value) {
+  if (!sec.idFrom || !Array.isArray(value.items)) return;
+  const seen = new Set();
+  value.items.forEach((it, i) => {
+    let id = slug(it.id) || slug(it[sec.idFrom]) || 'item-' + (i + 1), base = id, n = 2;
+    while (seen.has(id)) id = `${base}-${n++}`;
+    seen.add(id); it.id = id;
+  });
+}
+async function save() {
+  const sec = byKey(CUR);
+  if (!sec || sec.custom || !isDirty()) return;
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  try {
+    fillIds(sec, DRAFT);
+    const r = await api('/api/content/' + CUR, { method: 'PUT', body: JSON.stringify({ value: DRAFT }) });
+    CONTENT[CUR] = r.value;
+    const changed = JSON.stringify(r.value) !== JSON.stringify(DRAFT);
+    DRAFT = clone(r.value);
+    toast(changed ? 'Saved (emoji were removed)' : 'Saved. Changes are live.');
+    renderSection();
+  } catch (e) { toast(e.message, false); btn.disabled = false; }
+}
+function go(k) {
+  if (isDirty() && !confirm('You have unsaved changes. Leave this section without saving?')) { history.replaceState(null, '', '#' + CUR); return; }
+  if (!byKey(k)) k = 'dashboard';
+  CUR = k; DRAFT = byKey(k).custom ? null : clone(CONTENT[k]);
+  if (location.hash.slice(1) !== k) history.replaceState(null, '', '#' + k);
+  renderShell();
+}
+function renderShell() {
+  const sec = byKey(CUR);
+  const groups = [...new Set(SECTIONS.map(s => s.group))];
+  const side = h('aside', { class: 'side', id: 'side' },
+    h('div', { class: 'side-h' }, h('div', { class: 'mark', html: icon('radio', 24) }), h('div', {}, h('b', {}, 'DCE Admin'), h('span', {}, CONTENT.site.name))),
+    h('nav', {}, groups.map(g => [h('div', { class: 'grp' }, g), SECTIONS.filter(s => s.group === g).map(s => h('a', { href: '#' + s.key, class: s.key === CUR ? 'on' : '' }, I(s.icon, 18), s.label))])),
+    h('div', { class: 'side-f' },
+      h('a', { href: '/', target: '_blank', rel: 'noopener' }, I('eye', 18), 'View website'),
+      h('button', { onclick: async () => { if (isDirty() && !confirm('Discard unsaved changes and sign out?')) return; await fetch('/api/logout', { method: 'POST' }); DRAFT = null; renderLogin(); } }, I('log-out', 18), 'Sign out')));
+  const dirty = h('span', { class: 'dirty', id: 'dirty' }, 'Unsaved changes');
+  const top = h('div', { class: 'top' },
+    h('button', { class: 'ibtn burger', 'aria-label': 'Menu', onclick: () => document.getElementById('side').classList.toggle('open') }, I('menu')),
+    h('div', {}, h('h1', {}, sec.label), h('div', { class: 'sub' }, sec.group)),
+    h('div', { class: 'sp' }, dirty,
+      sec.view ? h('a', { class: 'btn btn-g btn-sm', href: sec.view, target: '_blank', rel: 'noopener' }, I('eye', 16), 'View') : null,
+      !sec.custom ? h('button', { class: 'btn btn-g btn-sm', id: 'undoBtn', onclick: () => { if (confirm('Discard unsaved changes in this section?')) { DRAFT = clone(CONTENT[CUR]); renderSection(); } } }, I('refresh', 16), 'Discard') : null,
+      !sec.custom ? h('button', { class: 'btn btn-acc', id: 'saveBtn', title: 'Ctrl+S', onclick: save }, I('save', 16), 'Save') : null));
+  const content = h('div', { class: 'content', id: 'content' });
+  root.innerHTML = '';
+  root.append(h('div', { class: 'shell' }, side, h('main', { class: 'main' }, top, content)));
+  renderSection();
+}
+function renderSection() {
+  const sec = byKey(CUR), c = document.getElementById('content');
+  c.innerHTML = '';
+  const updateDirty = () => {
+    const d = isDirty();
+    document.getElementById('dirty')?.classList.toggle('show', d);
+    const sb = document.getElementById('saveBtn'); if (sb) sb.disabled = !d;
+    const ub = document.getElementById('undoBtn'); if (ub) ub.style.display = d ? '' : 'none';
+  };
+  onDirty = updateDirty;
+  if (sec.custom) { sec.custom(c); updateDirty(); return; }
+  const loose = [];
+  const flush = () => { if (loose.length) { c.append(h('div', { class: 'box' }, fieldsGrid(DRAFT, loose.splice(0)))); } };
+  for (const d of sec.fields) {
+    if (d.box && !d.k) { flush(); c.append(h('div', { class: 'box' }, h('h2', {}, d.box), h('div', { style: 'height:14px' }), fieldsGrid(DRAFT, d.fields))); }
+    else if (d.t === 'group') { flush(); c.append(h('div', { class: 'box' }, h('h2', {}, d.box), h('div', { style: 'height:14px' }), fieldsGrid(DRAFT[d.k] ||= {}, d.fields))); }
+    else if (d.t === 'list') { flush(); c.append(h('div', { class: 'box' }, field(DRAFT, d))); }
+    else loose.push(d);
+  }
+  flush();
+  updateDirty();
+}
+
+// ---------- login / boot ----------
+function renderLogin(msg = '') {
+  const err = h('div', { class: 'err' }, msg);
+  const u = h('input', { type: 'text', autocomplete: 'username', required: true });
+  const p = h('input', { type: 'password', autocomplete: 'current-password', required: true });
+  const b = h('button', { class: 'btn btn-acc w100', style: 'margin-top:18px;padding:12px' }, I('lock', 16), 'Sign in');
+  root.innerHTML = '';
+  root.append(h('div', { class: 'login' }, h('form', { onsubmit: async e => {
+    e.preventDefault(); b.disabled = true; err.textContent = '';
+    try { const r = await api('/api/login', { method: 'POST', body: JSON.stringify({ username: u.value, password: p.value }) }); USER = r.username; await loadContent(); }
+    catch (x) { err.textContent = x.message; b.disabled = false; }
+  } }, h('div', { class: 'mark', html: icon('radio', 26) }), h('h1', {}, 'Admin Panel'), h('p', {}, 'Digital and Communication Engineering website'),
+    h('div', { class: 'f' }, h('label', {}, 'Username'), u), h('div', { class: 'f', style: 'margin-top:14px' }, h('label', {}, 'Password'), p), b, err,
+    h('a', { href: '/', class: 'hint', style: 'display:inline-flex;gap:6px;align-items:center;margin-top:16px' }, I('arrow-left', 14), 'Back to website'))));
+  u.focus();
+}
+async function loadContent() {
+  CONTENT = await api('/api/content');
+  CUR = null; DRAFT = null;
+  go(location.hash.slice(1) || 'dashboard');
+}
+(async () => {
+  root.append(h('div', { class: 'spin' }));
+  try { const r = await fetch('/api/me'); if (!r.ok) return renderLogin(); USER = (await r.json()).username; await loadContent(); }
+  catch { renderLogin('Could not reach the server.'); }
+})();
