@@ -698,7 +698,7 @@ fetch('/api/content').then(r => { if (!r.ok) throw new Error(); return r.json();
 // ---------- about video: play/pause and pop-up player ----------
 document.addEventListener('click', e => {
   const pb = e.target.closest('[data-vplay]');
-  if (pb) { const v = pb.closest('.vbox').querySelector('video'); v.paused ? v.play() : v.pause(); return; }
+  if (pb) { const v = pb.closest('.vbox').querySelector('video'); if (v.paused) { v.dataset.userPaused = ''; v.play(); } else { v.dataset.userPaused = '1'; v.pause(); } return; }
   const vb = e.target.closest('[data-vview]'); if (!vb) return;
   const inline = vb.closest('.vbox').querySelector('video'), wasPlaying = !inline.paused;
   inline.pause();
@@ -715,3 +715,16 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('play', e => { const b = e.target.closest && e.target.closest('.vbox')?.querySelector('[data-vplay]'); if (b) { b.innerHTML = icon('pause', 20); b.setAttribute('aria-label', 'Pause'); b.closest('.vbox').classList.remove('is-paused'); } }, true);
 document.addEventListener('pause', e => { const b = e.target.closest && e.target.closest('.vbox')?.querySelector('[data-vplay]'); if (b) { b.innerHTML = icon('play', 20); b.setAttribute('aria-label', 'Play'); b.closest('.vbox').classList.add('is-paused'); } }, true);
+
+// Pause the About video when it scrolls out of view or the tab is hidden; resume on return unless the visitor paused it.
+const vSeen = new WeakSet();
+const vIO = 'IntersectionObserver' in window && new IntersectionObserver(es => es.forEach(en => {
+  const v = en.target;
+  if (!en.isIntersecting) { if (!v.paused) { v.dataset.autoPaused = '1'; v.pause(); } }
+  else if (v.dataset.autoPaused && !v.dataset.userPaused && !document.hidden) { v.dataset.autoPaused = ''; v.play().catch(() => {}); }
+}), { threshold: 0.25 });
+document.addEventListener('play', e => { const v = e.target; if (vIO && v.closest && v.closest('.vbox') && !vSeen.has(v)) { vSeen.add(v); vIO.observe(v); } }, true);
+document.addEventListener('visibilitychange', () => document.querySelectorAll('.vbox video').forEach(v => {
+  if (document.hidden) { if (!v.paused) { v.dataset.autoPaused = '1'; v.pause(); } }
+  else if (v.dataset.autoPaused && !v.dataset.userPaused) { const r = v.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) { v.dataset.autoPaused = ''; v.play().catch(() => {}); } }
+}));
