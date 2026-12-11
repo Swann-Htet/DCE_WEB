@@ -223,9 +223,10 @@ function initStudyPlan() {
 // ---------- lecturers ----------
 function lecturerCard(l, i) {
   return `<a class="lcard reveal" href="/lecturers/${encodeURIComponent(idOf(l, i))}" data-q="${esc((l.name + ' ' + (l.specializations || []).join(' ') + ' ' + (l.position || '')).toLowerCase())}" data-tags="${esc((l.specializations || []).join('|'))}">
-    <div class="lphoto">${l.photo ? img(l.photo, l.name) : `<span class="initials">${esc(initials(l.name))}</span>`}</div>
-    <div class="body">${l.academicTitle ? `<span class="ttl">${esc(l.academicTitle)}</span>` : ''}<h3>${esc(l.name)}</h3>${l.position ? `<span class="pos">${esc(l.position)}</span>` : ''}
-    ${(l.specializations || []).length ? `<div class="chips" style="margin-top:6px">${l.specializations.slice(0, 4).map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}</div></a>`;
+    <div class="lc-top"><div class="lring"><div class="lphoto">${l.photo ? img(l.photo, l.name) : `<span class="initials">${esc(initials(l.name))}</span>`}</div></div></div>
+    <div class="body">${l.position ? `<span class="lc-role">${esc(l.position)}</span>` : ''}${l.academicTitle ? `<span class="ttl">${esc(l.academicTitle)}</span>` : ''}<h3>${esc(l.name)}</h3>
+    ${(l.specializations || []).length ? `<div class="chips">${l.specializations.slice(0, 3).map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}
+    <div class="lc-foot"><span>${icon('file-text', 15)} ${(l.publications || []).length} publications</span><span class="lc-go">Profile ${icon('arrow-right', 15)}</span></div></div></a>`;
 }
 function pageLecturers() {
   const ls = items('lecturers').filter(l => l.dce !== false);
@@ -255,7 +256,7 @@ function pageLecturer(id) {
   return `<section class="pbanner" style="padding:90px 0 40px"><div class="slide-bg" data-bg="${url((C.pageBanners.lecturers || {}).image)}"></div><div class="wrap">
     <div class="crumbs"><a href="/">${icon('home', 14)} Home</a>${icon('chevron-right', 14)}<a href="/lecturers">Lecturers</a>${icon('chevron-right', 14)}<span>${esc(l.name)}</span></div></div></section>
   <section class="sec" style="padding-top:48px"><div class="wrap lprofile">
-    <aside class="lside"><div class="lphoto">${l.photo ? img(l.photo, l.name) : `<span class="initials">${esc(initials(l.name))}</span>`}</div>
+    <aside class="lside"><div class="lring"><div class="lphoto">${l.photo ? img(l.photo, l.name) : `<span class="initials">${esc(initials(l.name))}</span>`}</div></div>
       <div class="card" style="padding:22px"><div class="contact-list">
         ${l.email ? `<a href="mailto:${esc(l.email)}">${icon('mail', 18)}<span>${esc(l.email)}</span></a>` : ''}
         ${l.office ? `<div>${icon('map-pin', 18)}<span>${esc(l.office)}</span></div>` : ''}
