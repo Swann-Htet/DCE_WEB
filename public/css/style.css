@@ -475,3 +475,6 @@ img.fade.ok{opacity:1}
 .lprofile .lring{width:100%;max-width:300px;margin:0 auto}
 .lprofile .lphoto{border-radius:50%;border:5px solid var(--bg);width:100%;height:100%;background:linear-gradient(135deg,#e5e7eb,#cbd5e1)}
 .lprofile .lphoto img{object-position:50% 18%}
+#lgrid{max-width:1120px;margin-inline:auto}
+#lgrid .lring{width:min(190px,60%)}
+#lgrid .lcard h3{font-size:21px}

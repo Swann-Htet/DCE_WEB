@@ -225,7 +225,6 @@ function lecturerCard(l, i) {
   return `<a class="lcard reveal" href="/lecturers/${encodeURIComponent(idOf(l, i))}" data-q="${esc((l.name + ' ' + (l.specializations || []).join(' ') + ' ' + (l.position || '')).toLowerCase())}" data-tags="${esc((l.specializations || []).join('|'))}">
     <div class="lc-top"><div class="lring"><div class="lphoto">${l.photo ? img(l.photo, l.name) : `<span class="initials">${esc(initials(l.name))}</span>`}</div></div></div>
     <div class="body">${l.position ? `<span class="lc-role">${esc(l.position)}</span>` : ''}${l.academicTitle ? `<span class="ttl">${esc(l.academicTitle)}</span>` : ''}<h3>${esc(l.name)}</h3>
-    ${(l.specializations || []).length ? `<div class="chips">${l.specializations.slice(0, 3).map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}
     <div class="lc-foot"><span>${icon('file-text', 15)} ${(l.publications || []).length} publications</span><span class="lc-go">Profile ${icon('arrow-right', 15)}</span></div></div></a>`;
 }
 function pageLecturers() {
@@ -234,7 +233,7 @@ function pageLecturers() {
   return pageBanner('lecturers') + `<section class="sec" style="padding-top:48px"><div class="wrap">
     <div class="toolbar"><label class="search">${icon('search', 18)}<span class="sr">Search lecturers</span><input id="lq" placeholder="Search by name or expertise"></label></div>
     ${tags.length ? `<div class="pills" style="margin:-12px 0 32px" id="ltags"><button class="pill on" data-t="">All</button>${tags.map(t => `<button class="pill" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
-    ${ls.length ? `<div class="grid g4" id="lgrid">${ls.map(lecturerCard).join('')}</div>` : empty('users', 'No lecturer profiles yet.')}
+    ${ls.length ? `<div class="grid g3" id="lgrid">${ls.map(lecturerCard).join('')}</div>` : empty('users', 'No lecturer profiles yet.')}
   </div></section>`;
 }
 function initLecturers() {
