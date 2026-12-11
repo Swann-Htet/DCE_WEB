@@ -55,6 +55,11 @@ const BANNER = [
 ];
 const ID = (from) => ({ k: 'id', label: 'URL slug', hint: `Used in the page address. Left empty, it is made from the ${from}.` });
 
+const MAJORS = [['DCE', 'DCE: Digital and Communication Engineering'], ['SE', 'SE: Software Engineering'], ['CE', 'CE: Computer Engineering'], ['DTBI', 'DTBI: Digital Technology for Business Innovation'], ['MTA', 'MTA: Multimedia Technology and Animation']];
+const PERSON_FIELDS = [
+  { k: 'photo', t: 'image', label: 'Photo (square 1:1)', full: true, square: true, crop: 1 }, { k: 'name', label: 'Full name' }, { k: 'studentId', label: 'Student ID (optional)' },
+  { k: 'major', t: 'select', label: 'Major', default: 'DCE', options: MAJORS }, { k: 'cohort', label: 'Cohort (optional)', hint: 'Intake year, for example 66. Shown as DCE66.' },
+  { k: 'bio', t: 'textarea', label: 'Short bio (optional)', full: true, rows: 3 }];
 const SECTIONS = [
   { key: 'dashboard', label: 'Dashboard', icon: 'layout', group: 'General', custom: renderDashboard },
   { key: 'site', label: 'Site & Contact', icon: 'settings', group: 'General', view: '/contact', fields: [
@@ -167,12 +172,11 @@ const SECTIONS = [
       { k: 'award', label: 'Award', hint: 'For example 1st Place, Gold Medal' }, { k: 'event', label: 'Competition / event' },
       { k: 'date', t: 'date', label: 'Date' }, { k: 'team', label: 'Team name (optional)', hint: 'For example STELLARION' }, { k: 'advisorId', t: 'ref', dceOnly: true, label: 'Advisor', hint: 'Chosen from DCE lecturers. Add new lecturers in Lecturers first.' }, { k: 'link', t: 'url', label: 'Link (optional)' },
       { k: 'description', t: 'textarea', label: 'Description', full: true },
-      { k: 'members', t: 'list', label: 'Students', full: true, thumb: 'photo', itemLabel: x => [x.name || 'New student', (x.major || 'DCE') + (x.cohort || '')].filter(Boolean).join('  ·  '), newItem: () => ({ name: '', studentId: '', major: 'DCE', cohort: '', photo: '' }), fields: [
-        { k: 'name', label: 'Student name' }, { k: 'studentId', label: 'Student ID (optional)' },
-        { k: 'major', t: 'select', label: 'Major', default: 'DCE', options: [['DCE', 'DCE: Digital and Communication Engineering'], ['SE', 'SE: Software Engineering'], ['CE', 'CE: Computer Engineering'], ['DTBI', 'DTBI: Digital Technology for Business Innovation'], ['MTA', 'MTA: Multimedia Technology and Animation']] },
-        { k: 'cohort', label: 'Cohort (optional)', hint: 'Intake year, for example 66. Shown as DCE66.' },
-        { k: 'photo', t: 'image', label: 'Photo', full: true, square: true, crop: 1 } ] },
+      { k: 'members', t: 'members', label: 'Students' },
       ID('title') ] },
+  ] },
+  { key: 'people', label: 'Student Profiles', icon: 'user', group: 'Pages', view: '/achievements', idFrom: 'name', fields: [
+    { k: 'items', t: 'list', label: 'Students', full: true, thumb: 'photo', hint: 'Each student gets a profile page listing their achievements. You can also add students straight from an achievement.', itemLabel: x => [x.name || 'New student', (x.major || 'DCE') + (x.cohort || ''), x.studentId].filter(Boolean).join('  ·  '), newItem: () => ({ id: '', photo: '', name: '', studentId: '', major: 'DCE', cohort: '', bio: '' }), fields: [...PERSON_FIELDS, ID('name')] },
   ] },
   { key: 'outstanding', label: 'Outstanding Students', icon: 'award', group: 'Pages', view: '/students', idFrom: 'name', fields: [
     { k: 'eyebrow', label: 'Small label' }, { k: 'title', label: 'Title' }, { k: 'subtitle', t: 'textarea', label: 'Subtitle', full: true, rows: 2 },
@@ -232,6 +236,61 @@ function refsField(arr, set) {
       h('button', { type: 'button', 'aria-label': 'Remove', onclick: () => { arr.splice(i, 1); set(arr); draw(); } }, I('x', 12)))));
     box.append(lecSelect('', v => { if (v && !arr.includes(v)) { arr.push(v); set(arr); } draw(); }, arr));
   };
+  draw();
+  return box;
+}
+// ---------- achievement students: pick a saved profile or create one ----------
+const peopleList = () => ((CONTENT.people && CONTENT.people.items) || []).filter(p => p && p.id);
+const personById = id => peopleList().find(p => p.id === id);
+const MEM_BOXES = new Set(); // every open Students picker, redrawn when a profile is saved
+const inits = n => String(n || '').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+function editPerson(p, done) {
+  const o = clone(p || { name: '', studentId: '', major: 'DCE', cohort: '', photo: '', bio: '' });
+  if (!o.major) o.major = 'DCE';
+  const saveBtn = h('button', { type: 'button', class: 'btn btn-acc btn-sm', onclick: async () => {
+    if (!String(o.name || '').trim()) return toast('Enter the student name', false);
+    o.name = o.name.trim();
+    const people = clone(CONTENT.people || {}); people.items = Array.isArray(people.items) ? people.items : [];
+    if (p && p.id && people.items.some(x => x.id === p.id)) people.items[people.items.findIndex(x => x.id === p.id)] = { ...o, id: p.id };
+    else { const base = slug(o.name) || 'student'; let id = base, n = 2; while (people.items.some(x => x.id === id)) id = base + '-' + n++; o.id = id; people.items.push(o); }
+    saveBtn.disabled = true;
+    try { const r = await api('/api/content/people', { method: 'PUT', body: JSON.stringify({ value: people }) }); CONTENT.people = r.value; close(); toast('Student profile saved'); done(o.id); MEM_BOXES.forEach(d => d.isConnected() ? d() : MEM_BOXES.delete(d)); }
+    catch (e) { toast(e.message, false); saveBtn.disabled = false; }
+  } }, I('save', 16), p && p.id ? 'Save profile' : 'Create profile');
+  const close = modal(p && p.id ? 'Edit student profile' : 'New student profile', h('div', {}, h('p', { class: 'hint', style: 'margin:0 0 14px' }, 'Saved to Student Profiles straight away, so you can pick this student in other achievements too.'), fieldsGrid(o, PERSON_FIELDS)), saveBtn);
+}
+function membersField(obj, def) {
+  if (!Array.isArray(obj[def.k])) obj[def.k] = [];
+  const arr = obj[def.k], box = h('div', { class: 'mem' });
+  const draw = () => {
+    box.innerHTML = '';
+    box.append(h('div', { class: 'sublabel' }, def.label, h('span', { class: 'count' }, `${arr.length} student${arr.length === 1 ? '' : 's'}`)));
+    const list = h('div', { class: 'mem-list' });
+    arr.forEach((m, i) => {
+      if (!m || typeof m !== 'object') return;
+      const p = m.pid ? personById(m.pid) : null, d = p || m;
+      const twin = !m.pid && peopleList().find(q => (m.studentId && q.studentId === m.studentId) || String(q.name || '').trim().toLowerCase() === String(m.name || '').trim().toLowerCase()), ph = d.photo ? String(d.photo).replace(/'/g, '%27') : '';
+      const mv = (j) => { [arr[i], arr[j]] = [arr[j], arr[i]]; onDirty(); draw(); };
+      list.append(h('div', { class: 'mem-it' + (m.pid && !p ? ' miss' : '') },
+        h('span', { class: 'mem-ph', style: ph ? `background-image:url('${ph}')` : '' }, ph ? '' : inits(d.name)),
+        h('span', { class: 'mem-t' }, h('b', {}, d.name || (m.pid ? `Missing profile: ${m.pid}` : 'Unnamed')),
+          h('small', {}, [(d.major || 'DCE') + (d.cohort || ''), d.studentId && 'ID ' + d.studentId, p ? 'Profile' : m.pid ? '' : 'Typed name, no profile yet'].filter(Boolean).join('  ·  '))),
+        twin ? h('button', { type: 'button', class: 'btn btn-g btn-sm', title: 'A saved profile matches this name: use it', onclick: () => { arr[i] = { pid: twin.id }; onDirty(); draw(); } }, I('link', 16), 'Link profile') : null,
+        !m.pid && !twin ? h('button', { type: 'button', class: 'btn btn-g btn-sm', title: 'Create a student profile from this name', onclick: () => editPerson({ name: m.name || '', studentId: m.studentId || '', major: m.major || 'DCE', cohort: m.cohort || '', photo: m.photo || '', bio: '' }, id => { arr[i] = { pid: id }; onDirty(); draw(); }) }, I('user', 16), 'Make profile') : null,
+        p ? h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => editPerson(p, () => draw()) }, I('edit', 16), 'Edit') : null,
+        h('button', { type: 'button', class: 'ibtn', title: 'Move up', disabled: i === 0, onclick: () => mv(i - 1) }, I('chevron-up', 16)),
+        h('button', { type: 'button', class: 'ibtn', title: 'Move down', disabled: i === arr.length - 1, onclick: () => mv(i + 1) }, I('chevron-down', 16)),
+        h('button', { type: 'button', class: 'ibtn del', title: 'Remove from this achievement', onclick: () => { arr.splice(i, 1); onDirty(); draw(); } }, I('x', 16))));
+    });
+    if (!arr.length) list.append(h('div', { class: 'hint', style: 'padding:6px 2px' }, 'No students yet. Pick an existing student or add a new one.'));
+    const avail = peopleList().filter(p => !arr.some(m => m && m.pid === p.id));
+    const sel = h('select', { onchange: e => { const v = e.target.value; if (v) { arr.push({ pid: v }); onDirty(); draw(); } } },
+      h('option', { value: '' }, peopleList().length ? (avail.length ? '-- Add an existing student --' : 'All saved students are added') : 'No student profiles yet'),
+      ...MAJORS.map(([mj]) => { const os = avail.filter(p => (p.major || 'DCE') === mj); return os.length ? h('optgroup', { label: mj }, os.map(p => h('option', { value: p.id }, [p.name, (p.major || 'DCE') + (p.cohort || ''), p.studentId].filter(Boolean).join('  ·  ')))) : null; }));
+    box.append(list, h('div', { class: 'mem-add' }, sel, h('button', { type: 'button', class: 'btn btn-g btn-sm', onclick: () => editPerson(null, id => { arr.push({ pid: id }); onDirty(); draw(); }) }, I('plus', 16), 'New student')));
+  };
+  draw.isConnected = () => box.isConnected;
+  MEM_BOXES.add(draw);
   draw();
   return box;
 }
@@ -361,6 +420,7 @@ function field(obj, def) {
     case 'refs': return wrap(label, refsField(Array.isArray(val) ? val : (obj[def.k] = []), set), hint);
     case 'video': return wrap(label, videoField(val, set), hint);
     case 'select': return wrap(label, h('select', { onchange: e => set(e.target.value) }, (def.options || []).map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return h('option', { value: v, selected: (val ?? def.default ?? '') === v }, t); })), hint);
+    case 'members': return h('div', { class: 'f full' }, membersField(obj, def));
     case 'gallery': return h('div', { class: 'f full' }, label, galleryField(obj, def), hint);
     case 'textarea': return wrap(label, h('textarea', { rows: def.rows || 4, value: val ?? '', oninput: e => set(e.target.value) }), hint);
     case 'number': return wrap(label, h('input', { type: 'number', value: val ?? '', oninput: e => set(e.target.value === '' ? '' : +e.target.value) }), hint);
